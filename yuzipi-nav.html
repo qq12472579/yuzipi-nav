@@ -1484,7 +1484,7 @@ async function loadLive(){
     saveLiveCache();renderLive();
   }catch(e){grabShow(false)}
   progShow('#progLive',false);liveBusy=false;
-  try{runLiveProbe()}catch(e2){}
+  try{runLiveProbe().catch(e2=>{try{liveProbing=false;progShow('#progLive',false);toast('探测中断：'+((e2&&e2.message)||e2))}catch(_){}})}catch(e2){}
 }
 /* 轻量探活：no-cors 可达性检测（跨域免 CORS），死线直接剔除 */
 async function probeAlive(u,timeout=3500){
@@ -1669,7 +1669,8 @@ $('#btnLiveExpand').addEventListener('click',()=>{liveExpandAll=!liveExpandAll;$
 $('#btnLiveStop').addEventListener('click',()=>{liveStop=true;toast('已请求停止，抓到的频道会保留')});
 $('#btnLiveLoad').addEventListener('click',loadLive);
 async function runLiveProbe(){
-  if(!liveCh.length||liveProbing)return;
+  if(!liveCh.length){return}
+  if(liveProbing){return}
   liveProbing=true;progShow('#progLive',true);
   const target=liveCh;
   const nowMs=Date.now();
@@ -2251,4 +2252,4 @@ renderPy();
 </body>
 </html>
 
-<!--yznav-ver:0516-->
+<!--yznav-ver:0517-->
