@@ -173,7 +173,7 @@ canvas.uvc{display:block;max-width:100%}
 .lgrp{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 12px;overflow:hidden}
 .lgh{display:flex;align-items:center;gap:8px;padding:11px 10px}
 .lgn{font-size:14px;flex:0 0 auto}
- .lbest{margin-left:auto;background:#2563eb;color:#fff;border-radius:999px;padding:4px 11px;font-size:12px} .lgn2{color:var(--mut);font-size:12px}
+ .lbest{margin-left:auto;background:#2563eb;color:#fff;border-radius:999px;padding:4px 11px;font-size:12px} .lgn2{color:var(--mut);font-size:12px}.lgh2{display:flex;align-items:center;gap:8px;padding:6px 10px;margin:2px 0;font-size:13px;background:rgba(255,255,255,.04);border-radius:8px;cursor:pointer}.lgh2 .lrn{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lgh2 .lgn2{flex:1 1 auto}
 .larr{color:var(--mut);font-size:10px}
 .lrow{display:flex;align-items:center;gap:8px;padding:9px 10px;border-top:1px solid var(--line);font-size:13px}
 .lrn{width:32%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -385,7 +385,7 @@ self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;try{const q
 window.__yzLog=[];
 function yzlogq(m){try{window.__yzLog.push(new Date().toTimeString().slice(0,8)+' '+m);if(window.__yzLog.length>500)window.__yzLog.shift()}catch(e){}}
 function yzlog(m){try{window.__yzLog.push(new Date().toTimeString().slice(0,8)+' '+m);if(window.__yzLog.length>500)window.__yzLog.shift();localStorage.setItem('yzDbg',window.__yzLog.join('\n'))}catch(e){}}
-yzlog('页面载入 0522');
+yzlog('页面载入 0523');
 window.addEventListener('error',function(e){yzlog('JS错误:'+(e.message||'')+' @行'+(e.lineno||'?'))});
 window.addEventListener('unhandledrejection',function(e){yzlog('未处理Promise:'+((e.reason&&(e.reason.message||e.reason))||''))});
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b)yzlog('点击:'+(b.id||b.textContent.trim().slice(0,12)))},true);
@@ -394,7 +394,7 @@ document.addEventListener('contextmenu',function(e){
   e.preventDefault();
   var d=document.createElement('div');
   d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.88);color:#fff;padding:16px;font:12px monospace;z-index:99999;overflow:auto;white-space:pre-wrap';
-  d.textContent='诊断日志(点我关闭)\n'+(window.__yzLog||[]).join('\n')+'\n页面:0522';
+  d.textContent='诊断日志(点我关闭)\n'+(window.__yzLog||[]).join('\n')+'\n页面:0523';
   d.onclick=function(){d.remove()};
   try{document.body.appendChild(d)}catch(e2){}
 },true);
@@ -1307,7 +1307,7 @@ try{document.addEventListener('click',async e=>{
 </script>
 <script>
 /* ================= 直播源管线 ================= */
-let liveCh=[],liveG='',liveBusy=false,liveProbed=false,liveSrcInfo='';
+let liveCh=[],liveG='',liveBusy=false,liveProbed=false,liveSrcInfo='',liveOpenCh=new Set();
 const GRP=[
   {k:'体育',re:/体育|赛事|cctv5|cctv-?5|5\+|cctv16|电竞|sports?|espn|alkass|dazn|cricket|futbol|spor\b|五星体育|golf|功夫|武术|搏击|足球|篮球|网球|羽毛球|乒乓球/i},
   {k:'央视',re:/^(CCTV|CETV|CGTN|央视|[cz]j?tv|\[CCTV)/i},
@@ -1356,6 +1356,10 @@ function normCh(n){
   s=s.replace(/^cetv[-·:]?(\d+)/,'cetv$1');
   s=s.replace(/(\d)\+/g,'$1p');
   s=s.replace(/体育频道?$/,'体育').replace(/^sports?$/,'体育');
+  /* 数字频道后的栏目标注与画质/编码词不影响频道身份 */
+  s=s.replace(/^cctv(\d+p?)(综合|财经|综艺|体育|电影|戏曲|少儿|国防军事|国防|农业农村|农业|纪录|电视剧|风云剧场|风云音乐|第一剧场|怀旧剧场|世界地理|兵器科技|高尔夫|网球|央视频)?/,'cctv$1');
+  s=s.replace(/(高清|超清|蓝光|标清|fhd|hevc|h265|h264|4k|8k|hd)$/,'');
+  s=s.replace(/(高清|超清|蓝光|标清|fhd|hevc|h265|h264|4k|8k|hd)$/,'');
   return s||String(n).toLowerCase().trim();
 }
 function clarityOf(n,u){
@@ -1529,8 +1533,17 @@ function grabSet(d,t,cur){
 }
 function curateLive(){
   liveCh=liveCh.filter(c=>!LIVE_DROP.test(c.n));
-  for(const c of liveCh){c.g=curGrp(c.n);c.key=normCh(c.n);c.srcs=(c.srcs||[]).sort((a,b)=>(b.cls||0)-(a.cls||0)||(b.bw||0)-(a.bw||0)).slice(0,8)}
-  const seen=new Set();liveCh=liveCh.filter(c=>{if(!c.key||seen.has(c.key))return false;seen.add(c.key);return true});
+  /* 同频道合并：归一化同名频道线路全部并入,地址完全相同只留一条,频道名取最短 */
+  const by=new Map();
+  for(const c of liveCh){c.g=curGrp(c.n);const k=normCh(c.n);if(!k)continue;
+    const e=by.get(k);
+    if(!e){c.key=k;c.srcs=(c.srcs||[]);by.set(k,c)}
+    else{for(const s of (c.srcs||[]))if(!e.srcs.some(z=>z.u===s.u))e.srcs.push(s);
+      if(c.n.length<e.n.length)e.n=c.n}}
+  for(const c of by.values()){const us=new Set();c.srcs=c.srcs.filter(s=>{if(us.has(s.u))return false;us.add(s.u);return true});
+    c.srcs.sort((a,b)=>(b.cls||0)-(a.cls||0)||(b.bw||0)-(a.bw||0));c.srcs=c.srcs.slice(0,10);
+    c.u=c.srcs[0]?c.srcs[0].u:''}
+  liveCh=[...by.values()];
   const num=n=>{const m=String(n).match(/(\d+)/);return m?+m[1]:99};
   const keep=[];
   for(const g of LIVE_ORDER){
@@ -1551,11 +1564,16 @@ function curateLive(){
   liveCh=keep;
 }
 function grpBestSrc(c){
-  const hd=(c.srcs||[]).filter(s=>(s.cls||0)>=7&&(!liveProbed||s.ok));
-  if(!hd.length){const q=(c.srcs||[]).filter(s=>(s.cls||0)>=5&&(!liveProbed||s.ok));if(!q.length)return null;q.sort((a,b)=>(b.bw||0)-(a.bw||0)||(b.cls||0)-(a.cls||0));return q[0]}
-  if(liveProbed)hd.sort((a,b)=>((b.bw||((b.sp||0)*8e6))-((a.bw||((a.sp||0)*8e6))))||((a.ms==null?9e5:a.ms)-(b.ms==null?9e5:b.ms)));
-  else hd.sort((a,b)=>(b.bw||0)-(a.bw||0)||(b.cls-a.cls));
-  return hd[0];
+  const ss=(c.srcs||[]).filter(s=>(s.cls||0)>=5);
+  if(!ss.length)return null;
+  if(liveProbed){
+    const okS=ss.filter(s=>s.ok);
+    if(!okS.length)return null;
+    okS.sort((a,b)=>((a.ms==null?9e5:a.ms)-(b.ms==null?9e5:b.ms))||((b.cls||0)-(a.cls||0))||((b.bw||((b.sp||0)*8e6))-((a.bw||((a.sp||0)*8e6)))));
+    return okS[0];
+  }
+  ss.sort((a,b)=>(b.cls||0)-(a.cls||0)||(b.bw||0)-(a.bw||0));
+  return ss[0];
 }
 function qOk(c){
   if(!liveProbed)return true;
@@ -1575,6 +1593,7 @@ function pruneLowSrcs(){
   for(const c of liveCh||[])c.srcs=(c.srcs||[]).filter(s=>!((s.rh&&s.rh<720)||(s.cls!=null&&s.cls<5)));
   liveCh=(liveCh||[]).filter(c=>(c.srcs||[]).length);
 }
+function srcHost(u){try{return new URL(u).hostname.replace(/^www\\./,"")}catch(e){return ""}}
 function renderLive(){
   const groups={};for(const c of liveCh)(groups[c.g]=groups[c.g]||[]).push(c);
   let grpN=0,okN=0,cctvOk=0,selN=0;const H=[];
@@ -1591,16 +1610,20 @@ function renderLive(){
     H.push(`<div class="lgrp"><div class="lgh" data-lgh="${esc(g)}"><span class="cbox ${gsel===arr.length?'on':''}" data-lgall="${esc(g)}"></span><b class="lgn">${esc(g)}</b><span class="lbest" data-lbest="${esc(g)}">选择最优</span><span class="lgn2">${gsel}/${arr.length}</span><span class="larr">${open?'▲':'▼'}</span></div>`);
     if(open)for(const c of arr){
       const disp=[...c.srcs].sort((a,b)=>liveProbed?((b.ok?1:0)-(a.ok?1:0))||((b.cls||0)-(a.cls||0))||((a.ms==null?9e5:a.ms)-(b.ms==null?9e5:b.ms)):((b.cls||0)-(a.cls||0))||(b.bw||0)-(a.bw||0));
-      let shown=0;
-      for(const s of disp){
+      const shown=disp.filter(s2=>(s2.cls||0)>=5).length;
+      const ck=c.key||c.n;
+      const chOpen=liveOpenCh.has(ck);
+      const selN2=c.srcs.filter(s2=>s2.sel).length;
+      H.push(`<div class="lgh2" data-lch="${esc(ck)}"><b class="lrn">${esc(c.n)}</b><span class="lgn2">${c.srcs.length} 条 · 已选 ${selN2}</span><span class="larr">${chOpen?'▲':'▼'}</span></div>`);
+      if(chOpen)for(const s of disp){
         if((s.cls||0)<5)continue;
-        shown++;
         const lat=liveProbed?(s.ok?(s.ms!=null?s.ms+'ms':'受限'):(s.cert?'证书异常':'不可达')):'';
         const mb=s.bw?(s.bw/1e6).toFixed(1)+'M':fmtMb(s.sp);
         const res=s.rw?`${s.rw}×${s.rh}`:'';
-        H.push(`<div class="lrow"><span class="cbox ${s.sel?'on':''}" data-lsel="${encodeURIComponent(c.key||c.n)}|${encodeURIComponent(s.u)}"></span><span class="lrn">${esc(c.n)}</span><span class="lri"><span class="lq">${clsName(s.cls)}</span>${res?` <span class="lmb">${res}</span>`:''}${mb?` <span class="lmb">${mb}</span>`:''}${lat?` <span class="llat">${lat}</span>`:''}</span><button class="lcopy" data-lcp="${esc(s.u)}">复制</button></div>`);
+        const sh=srcHost(s.u);
+        H.push(`<div class="lrow"><span class="cbox ${s.sel?'on':''}" data-lsel="${encodeURIComponent(c.key||c.n)}|${encodeURIComponent(s.u)}"></span><span class="lri"><span class="lq">${clsName(s.cls)}</span>${res?` <span class="lmb">${res}</span>`:''}${mb?` <span class="lmb">${mb}</span>`:''}${sh?` <span class="lmb">${sh}</span>`:''}${lat?` <span class="llat">${lat}</span>`:''}</span><button class="lcopy" data-lcp="${esc(s.u)}">复制</button></div>`);
       }
-      if(!shown)H.push('<div class="lrow" style="opacity:.5"><span class="lrn">'+esc(c.n)+'</span><span class="lri"><span class="lq" style="background:#3a3a3a;border-color:#a8a8a8;color:#a8a8a8">无 720P 以上</span></span><span></span></div>');
+      if(!shown)H.push('<div class="lrow" style="opacity:.5"><span class="lri"><span class="lq" style="background:#3a3a3a;border-color:#a8a8a8;color:#a8a8a8">无 720P 以上</span></span><span></span></div>');
     }
     H.push(`</div>`);
   }
@@ -1648,7 +1671,7 @@ try{$('#liveList').addEventListener('click',e=>{
   if(ga){const g=ga.dataset.lgall;const any=liveCh.filter(c=>c.g===g).some(c=>c.srcs.some(s=>s.sel));for(const c of liveCh.filter(x=>x.g===g))for(const s of c.srcs)s.sel=any?0:1;renderLive();return}
   const bt=e.target.closest('[data-lbest]');
   if(bt){const g=bt.dataset.lbest;let n=0,no=0;for(const c of liveCh.filter(x=>x.g===g)){const b=grpBestSrc(c);for(const s of c.srcs)s.sel=(b&&s===b)?1:0;if(b)n++;else no++}renderLive();toast(g+'：1080P 择优勾选 '+n+' 个频道'+(no?` · ${no} 个无 1080P 未勾选`:''));return}
-  const gh=e.target.closest('[data-lgh]');
+  const ch2=e.target.closest('[data-lch]');if(ch2){const k2=ch2.dataset.lch;if(liveOpenCh.has(k2))liveOpenCh.delete(k2);else liveOpenCh.add(k2);renderLive();return}const gh=e.target.closest('[data-lgh]');
   if(gh){const g=gh.dataset.lgh;liveG=liveG===g?'':g;renderLive()}
 });}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#liveList').addEventListener('click',e=>{".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 try{$('#btnLiveProbe').addEventListener('click',async()=>{
@@ -2152,4 +2175,4 @@ try{document.addEventListener('click',e=>{
 </script>
 </body>
 </html>
-<!--yznav-ver:0522-->
+<!--yznav-ver:0523-->
