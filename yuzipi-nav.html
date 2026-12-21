@@ -1161,6 +1161,17 @@ function download(name,text,mime){
 const dd=()=>new Date().toISOString().slice(0,10);
 async function saveAs(name,text,mime){
   const blob=new Blob([text],{type:mime});
+  /* 零级：App 原生保存桥（WebView 壳），可自选目录改文件名 */
+  if(window.YuzipiSave&&window.YuzipiSave.save){
+    try{
+      const b64=await new Promise(function(res){try{const fr=new FileReader();fr.onload=function(){res(String(fr.result).split(',')[1]||'')};fr.onerror=function(){res(null)};fr.readAsDataURL(blob)}catch(_){res(null)}});
+      if(b64){
+        const ok=await new Promise(function(res){window.yuzipiSaveDone=res;try{window.YuzipiSave.save(name,mime,b64)}catch(e){res(null)}});
+        if(ok===true)return;
+        if(ok===false)return;
+      }
+    }catch(e){}
+  }
   /* 一级：系统保存框，可自选文件夹；取消则不动 */
   if(window.showSaveFilePicker){
     try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:'导出文件',accept:{[mime]:['.'+(name.split('.').pop()||'txt')]}}]});const w=await h.createWritable();await w.write(blob);await w.close();toast('已保存：'+name);return}catch(e){if(e&&e.name==='AbortError')return}
@@ -1976,6 +1987,16 @@ $('#btnPyMine').addEventListener('click',pyMine);
 function pySafeName(n){return (n||'py源').replace(/[\\/:*?"<>|\r\n]+/g,'_').replace(/^\.+|\.+$/g,'').slice(0,40)||'py源'}
 async function saveBlob(name,blob){
   try{
+  if(window.YuzipiSave&&window.YuzipiSave.save){
+    try{
+      const b64=await new Promise(function(res){try{const fr=new FileReader();fr.onload=function(){res(String(fr.result).split(',')[1]||'')};fr.onerror=function(){res(null)};fr.readAsDataURL(blob)}catch(_){res(null)}});
+      if(b64){
+        const ok=await new Promise(function(res){window.yuzipiSaveDone=res;try{window.YuzipiSave.save(name,blob.type||'application/octet-stream',b64)}catch(e){res(null)}});
+        if(ok===true)return true;
+        if(ok===false)return false;
+      }
+    }catch(e){}
+  }
     if(window.showSaveFilePicker){
       const h=await window.showSaveFilePicker({suggestedName:name});
       const w=await h.createWritable();await w.write(blob);await w.close();return true;
@@ -2052,4 +2073,4 @@ renderPy();
 </body>
 </html>
 
-<!--yznav-ver:0501-->
+<!--yznav-ver:0502-->
