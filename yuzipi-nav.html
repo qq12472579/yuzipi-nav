@@ -335,6 +335,17 @@ canvas.uvc{max-height:16px}
   <div id="zySheetList"></div>
   <div class="help">粘贴添加入口在设置页，新加线路会出现在这里。</div>
 </div></div>
+<div class="sheet" id="dlCfgSheet"><div class="panel">
+  <div class="field" style="display:flex;justify-content:space-between;align-items:center"><b>⬇ 下载配置 · 勾选要导出的接口</b><button class="btn" data-close>关闭</button></div>
+  <div style="display:flex;gap:8px;align-items:center;margin:8px 0">
+    <button class="btn" id="dcAll">全选</button>
+    <button class="btn" id="dcNone">全不选</button>
+    <button class="btn" id="dcInv">反选</button>
+    <span class="help" id="dcCnt" style="align-self:center;margin-left:auto"></span>
+  </div>
+  <div id="dcList" style="max-height:46vh;overflow:auto"></div>
+  <button class="btn pri" id="dcGo" style="width:100%;margin-top:8px">导出所选</button>
+</div></div>
 <div class="sheet" id="expSheet"><div class="panel">
   <h3>导出文件</h3>
   <div class="help">目标：<b id="expName"></b></div>
@@ -1951,19 +1962,50 @@ $$('.tabbar .tb').forEach(t=>t.addEventListener('click',()=>showPane(t.dataset.p
 $$('[data-close]').forEach(x=>x.addEventListener('click',()=>x.closest('.sheet').classList.remove('show')));
 $('#sortSel').addEventListener('change',e=>{fSort=e.target.value;render()});
 $('#btnZy').addEventListener('click',()=>{renderZy();$('#zySheet').classList.add('show')});
-async function dlCfg(){
+let dcPool=[],dcSel=[];
+function dlCfg(){
   try{
     const its=(typeof items!=='undefined'&&items)?items:[];
     const zy=(typeof ZY_SEEDS!=='undefined'&&ZY_SEEDS)?ZY_SEEDS:[];
-    const urls=[...its.filter(i=>!i.pid&&(i.s==='v'||i.s==='cors')).map(i=>({name:i.n,url:i.u})),...zy.map(x=>({name:x.n,url:x.u}))];
-    if(!urls.length){toast('还没有可用接口，先跑验活');return}
+    dcPool=[...its.filter(i=>!i.pid&&(i.s==='v'||i.s==='cors')).map(i=>({n:i.n,u:i.u})),...zy.map(x=>({n:x.n,u:x.u}))].filter(x=>x&&x.u);
+    if(!dcPool.length){toast('还没有可用接口，先跑验活');return}
+    dcSel=dcPool.map(()=>true);
+    renderDc();
+    $('#dlCfgSheet').classList.add('show');
+  }catch(e){toast('打开选择面板出错：'+((e&&e.message)||e))}
+}
+function renderDc(){
+  const L=$('#dcList');L.innerHTML='';
+  dcPool.forEach((x,i)=>{
+    const lab=document.createElement('label');
+    lab.style.cssText='display:flex;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid rgba(120,160,200,.18)';
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!dcSel[i];
+    cb.onchange=()=>{dcSel[i]=cb.checked;dcCnt()};
+    const sp=document.createElement('span');sp.style.cssText='flex:1;word-break:break-all';
+    sp.textContent=x.n||('接口'+(i+1));
+    lab.appendChild(cb);lab.appendChild(sp);L.appendChild(lab);
+  });
+  dcCnt();
+}
+function dcCnt(){
+  const n=dcSel.filter(Boolean).length;
+  $('#dcCnt').textContent='已选 '+n+' / '+dcPool.length;
+  $('#dcGo').textContent='导出所选（'+n+' 条）';
+}
+async function dcGo(){
+  try{
+    const urls=dcPool.filter((_,i)=>dcSel[i]).map(x=>({name:x.n,url:x.u}));
+    if(!urls.length){toast('一个都没选，先勾上要导出的接口');return}
+    $('#dlCfgSheet').classList.remove('show');
     const txt=JSON.stringify({urls},null,2);
     const name='鼬子皮接口配置_'+(typeof dd==='function'?dd():new Date().toISOString().slice(0,10))+'.json';
-    toast('①进入下载配置,共'+urls.length+'条');
-    toast('②调保存桥');
     await saveBlob(name,new Blob([txt],{type:'application/json'}),{hint:' · TVBox 配置'});
-  }catch(e){toast('下载配置出错：'+((e&&e.message)||e))}
+  }catch(e){toast('导出出错：'+((e&&e.message)||e))}
 }
+$('#dcAll').addEventListener('click',()=>{dcSel=dcPool.map(()=>true);renderDc()});
+$('#dcNone').addEventListener('click',()=>{dcSel=dcPool.map(()=>false);renderDc()});
+$('#dcInv').addEventListener('click',()=>{dcSel=dcSel.map(v=>!v);renderDc()});
+$('#dcGo').addEventListener('click',dcGo);
 $('#btnDlCfg').addEventListener('click',dlCfg);
 $$('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s)s.classList.remove('show')}));
 seedItems();applyBaked();saveItems();render();
@@ -2174,4 +2216,4 @@ renderPy();
 </body>
 </html>
 
-<!--yznav-ver:0510-->
+<!--yznav-ver:0511-->
