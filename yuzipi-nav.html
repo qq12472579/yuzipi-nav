@@ -338,9 +338,7 @@ canvas.uvc{max-height:16px}
 <div class="sheet" id="dlCfgSheet"><div class="panel">
   <div class="field" style="display:flex;justify-content:space-between;align-items:center"><b>⬇ 下载配置 · 勾选要导出的接口</b><button class="btn" data-close>关闭</button></div>
   <div style="display:flex;gap:8px;align-items:center;margin:8px 0">
-    <button class="btn" id="dcAll">全选</button>
-    <button class="btn" id="dcNone">全不选</button>
-    <button class="btn" id="dcInv">反选</button>
+    <button class="btn" id="dcAll" style="white-space:nowrap">全选</button>
     <span class="help" id="dcCnt" style="align-self:center;margin-left:auto"></span>
   </div>
   <div id="dcList" style="max-height:46vh;overflow:auto"></div>
@@ -1961,39 +1959,74 @@ $$('.tabbar .tb').forEach(t=>t.addEventListener('click',()=>showPane(t.dataset.p
 $$('[data-close]').forEach(x=>x.addEventListener('click',()=>x.closest('.sheet').classList.remove('show')));
 $('#sortSel').addEventListener('change',e=>{fSort=e.target.value;render()});
 $('#btnZy').addEventListener('click',()=>{renderZy();$('#zySheet').classList.add('show')});
-let dcPool=[],dcSel=[];
+let dcPool=[],dcOpen={};
+function dcGroups(){
+  const g=[['⭐ 自用收藏',[]],['📦 多仓',[]],['主力源',[]],['备用源',[]],['补充与挖掘',[]]];
+  const idx={'⭐ 自用收藏':0,'📦 多仓':1,'主力源':2,'备用源':3,'补充与挖掘':4};
+  for(const x of dcPool){
+    let k;
+    if(x.zy)k='⭐ 自用收藏';
+    else if(x.m)k='📦 多仓';
+    else if(x.src)k=x.src;
+    else k=(x.t===0?'主力源':x.t===1?'备用源':'补充与挖掘');
+    if(!(k in idx)){g.push([k,[]]);idx[k]=g.length-1}
+    g[idx[k]][1].push(x);
+  }
+  return g.filter(x=>x[1].length);
+}
+function dcOn(u){return (LS.get('dcSel',{}))[u]!==false}
+function dcSet(u,v){const m=LS.get('dcSel',{});m[u]=!!v;LS.set('dcSel',m)}
 function dlCfg(){
   try{
     const its=(typeof items!=='undefined'&&items)?items:[];
     const zy=(typeof ZY_SEEDS!=='undefined'&&ZY_SEEDS)?ZY_SEEDS:[];
-    dcPool=[...its.filter(i=>!i.pid&&(i.s==='v'||i.s==='cors')).map(i=>({n:i.n,u:i.u})),...zy.map(x=>({n:x.n,u:x.u}))].filter(x=>x&&x.u);
+    const seen=new Set();
+    dcPool=[...its.filter(i=>!i.pid&&(i.s==='v'||i.s==='cors')).map(i=>({n:i.n,u:i.u,m:i.m>0,t:i.t||0,src:i.src||'',zy:0})),...zy.map(x=>({n:x.n,u:x.u,zy:1}))].filter(x=>x&&x.u&&!seen.has(x.u)&&seen.add(x.u));
     if(!dcPool.length){toast('还没有可用接口，先跑验活');return}
-    dcSel=dcPool.map(()=>true);
     renderDc();
     $('#dlCfgSheet').classList.add('show');
   }catch(e){toast('打开选择面板出错：'+((e&&e.message)||e))}
 }
 function renderDc(){
   const L=$('#dcList');L.innerHTML='';
-  dcPool.forEach((x,i)=>{
-    const lab=document.createElement('label');
-    lab.style.cssText='display:flex;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid rgba(120,160,200,.18)';
-    const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!dcSel[i];
-    cb.onchange=()=>{dcSel[i]=cb.checked;dcCnt()};
-    const sp=document.createElement('span');sp.style.cssText='flex:1;word-break:break-all';
-    sp.textContent=x.n||('接口'+(i+1));
-    lab.appendChild(cb);lab.appendChild(sp);L.appendChild(lab);
-  });
-  dcCnt();
-}
-function dcCnt(){
-  const n=dcSel.filter(Boolean).length;
-  $('#dcCnt').textContent='已选 '+n+' / '+dcPool.length;
-  $('#dcGo').textContent='导出所选（'+n+' 条）';
+  const selN=dcPool.filter(x=>dcOn(x.u)).length;
+  const allN=dcPool.length&&selN===dcPool.length;
+  const ab=$('#dcAll');if(ab)ab.textContent=allN?'全不选':'全选';
+  const cn=$('#dcCnt');if(cn)cn.textContent='已选 '+selN+' / '+dcPool.length;
+  const go=$('#dcGo');if(go)go.textContent='导出所选（'+selN+' 条）';
+  for(const [k,arr] of dcGroups()){
+    const wrap=document.createElement('div');
+    const onN=arr.filter(x=>dcOn(x.u)).length;
+    const all=onN===arr.length;
+    const head=document.createElement('div');
+    head.style.cssText='display:flex;gap:8px;align-items:center;padding:8px 4px;border-bottom:1px solid rgba(120,160,200,.25);cursor:pointer';
+    const cb=document.createElement('span');cb.className='cbox'+(all?' on':'');
+    const nm=document.createElement('b');nm.textContent=k;
+    const ct=document.createElement('span');ct.className='help';ct.textContent=onN+'/'+arr.length;
+    const ch=document.createElement('span');ch.className='help';ch.textContent=dcOpen[k]===false?'▸':'▾';
+    head.appendChild(cb);head.appendChild(nm);head.appendChild(ct);head.appendChild(ch);
+    head.addEventListener('click',()=>{const v=!all;for(const x of arr)dcSet(x.u,v);renderDc()});
+    ch.addEventListener('click',e=>{e.stopPropagation();dcOpen[k]=!(dcOpen[k]===false);renderDc()});
+    wrap.appendChild(head);
+    const body=document.createElement('div');
+    if(dcOpen[k]===false)body.style.display='none';
+    for(const x of arr){
+      const row=document.createElement('div');
+      row.style.cssText='display:flex;gap:8px;align-items:center;padding:7px 4px 7px 24px;border-bottom:1px solid rgba(120,160,200,.18);cursor:pointer';
+      const cb2=document.createElement('span');cb2.className='cbox'+(dcOn(x.u)?' on':'');
+      const sp=document.createElement('span');sp.style.cssText='flex:1;word-break:break-all';
+      sp.textContent=x.n||x.u;
+      row.appendChild(cb2);row.appendChild(sp);
+      row.addEventListener('click',()=>{dcSet(x.u,!dcOn(x.u));renderDc()});
+      body.appendChild(row);
+    }
+    wrap.appendChild(body);
+    L.appendChild(wrap);
+  }
 }
 async function dcGo(){
   try{
-    const urls=dcPool.filter((_,i)=>dcSel[i]).map(x=>({name:x.n,url:x.u}));
+    const urls=dcPool.filter(x=>dcOn(x.u)).map(x=>({name:x.n,url:x.u}));
     if(!urls.length){toast('一个都没选，先勾上要导出的接口');return}
     $('#dlCfgSheet').classList.remove('show');
     const txt=JSON.stringify({urls},null,2);
@@ -2001,9 +2034,11 @@ async function dcGo(){
     await saveBlob(name,new Blob([txt],{type:'application/json'}),{hint:' · TVBox 配置'});
   }catch(e){toast('导出出错：'+((e&&e.message)||e))}
 }
-$('#dcAll').addEventListener('click',()=>{dcSel=dcPool.map(()=>true);renderDc()});
-$('#dcNone').addEventListener('click',()=>{dcSel=dcPool.map(()=>false);renderDc()});
-$('#dcInv').addEventListener('click',()=>{dcSel=dcSel.map(v=>!v);renderDc()});
+$('#dcAll').addEventListener('click',()=>{
+  const all=dcPool.length&&dcPool.every(x=>dcOn(x.u));
+  const m={};if(all)for(const x of dcPool)m[x.u]=false;
+  LS.set('dcSel',m);renderDc();
+});
 $('#dcGo').addEventListener('click',dcGo);
 $('#btnDlCfg').addEventListener('click',dlCfg);
 $$('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s)s.classList.remove('show')}));
@@ -2215,4 +2250,4 @@ renderPy();
 </body>
 </html>
 
-<!--yznav-ver:0513-->
+<!--yznav-ver:0514-->
