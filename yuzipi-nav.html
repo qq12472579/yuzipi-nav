@@ -1681,21 +1681,29 @@ async function runLiveProbe(){
     jobs.push({c,s});
   }
   let done=0,okn=0;
-  if(!jobs.length){liveProbing=false;progShow('#progLive',false);finishProbe(target,0,0);return}
-  const queue=[...jobs];
-  const worker=async()=>{
-    while(queue.length){
-      const j=queue.shift();
-      if(isBadCert(j.s.u)){j.s.ok=false;j.s.cert=1;j.s.ms=null;j.s.pt=Date.now()}
-      else{const r=await probeSrc(j.s.u);j.s.ok=r.ok;j.s.ms=r.ms;j.s.limit=!!r.limit;j.s.tbd=!!r.tbd;j.s.pt=Date.now();if(r.ok){okn++;
-        if(!j.s.rw){try{const rr=await fetchRaw(j.s.u,3000);if(rr.ok){const t=TD.decode(rr.buf);const m=/RESOLUTION=(\d+)x(\d+)/i.exec(t);if(m){j.s.rw=+m[1];j.s.rh=+m[2];j.s.cls=resCls(j.s.rw,j.s.rh)}const b=/BANDWIDTH=(\d+)/i.exec(t);if(b)j.s.bw=+b[1]}}catch(e){}}}}
-      done++;
-      progSet('#progLive',0.85*done/jobs.length);
-      if(done%20===0||done===jobs.length)renderLive();
-    }
-  };
-  await Promise.all(Array.from({length:20},worker));
-  finishProbe(target,okn,jobs.length);
+  try{
+    if(!jobs.length){finishProbe(target,0,0);return}
+    const queue=[...jobs];
+    const liveVis=()=>{const p=document.getElementById('paneLive');return !!(p&&p.style.display==='block')};
+    const worker=async()=>{
+      while(queue.length){
+        const j=queue.shift();
+        if(isBadCert(j.s.u)){j.s.ok=false;j.s.cert=1;j.s.ms=null;j.s.pt=Date.now()}
+        else{let r=await probeSrc(j.s.u);if(!r.ok&&!r.cert)r=await probeSrc(j.s.u);j.s.ok=r.ok;j.s.ms=r.ms;j.s.limit=!!r.limit;j.s.tbd=!!r.tbd;j.s.pt=Date.now();if(r.ok){okn++;
+          if(!j.s.rw){try{const rr=await fetchRaw(j.s.u,3000);if(rr.ok){const t=TD.decode(rr.buf);const m=/RESOLUTION=(\d+)x(\d+)/i.exec(t);if(m){j.s.rw=+m[1];j.s.rh=+m[2];j.s.cls=resCls(j.s.rw,j.s.rh)}const b=/BANDWIDTH=(\d+)/i.exec(t);if(b)j.s.bw=+b[1]}}catch(e){}}}}
+        done++;
+        progSet('#progLive',0.85*done/jobs.length);
+        if(done%20===0||done===jobs.length){const lm=document.getElementById('lvMeta');if(lm)lm.textContent='探测中 已测 '+done+'/'+jobs.length+' · 可达 '+okn;if(liveVis())renderLive()}
+      }
+    };
+    await Promise.all(Array.from({length:20},worker));
+    finishProbe(target,okn,jobs.length);
+  }catch(e3){
+    try{toast('探测异常终止：'+((e3&&e3.message)||e3))}catch(_e){}
+    try{renderLive()}catch(_e){}
+  }finally{
+    liveProbing=false;progShow('#progLive',false);
+  }
 }
 async function finishProbe(target,okn,jobN){
   /* 品质测速：严格分组逐条 Range 拉流（http 强制、3s 上限），结果缓存 */
@@ -1721,19 +1729,18 @@ async function finishProbe(target,okn,jobN){
 async function probeSrc(u){
   if(isBadCert(u))return{ok:false,cert:1};
   u=String(u).replace(/^https:/i,'http:');
-  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),3000);
   const t0=performance.now();
+  const nc=async(ms)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{await fetch(u,{mode:'no-cors',redirect:'manual',signal:c.signal,cache:'no-store'});return 1}catch(e){return 0}finally{clearTimeout(t)}};
+  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),3000);
   try{
     const r=await fetch(u,{method:'HEAD',mode:'cors',redirect:'manual',signal:ctl.signal,cache:'no-store'});
-    const ms=Math.round(performance.now()-t0);clearTimeout(tm);
+    const ms=Math.round(performance.now()-t0);
     if(r.type==='opaqueredirect'||r.status===0)return{ok:true,ms,limit:1};
     if(r.status<400)return{ok:true,ms};
-    await fetch(u,{mode:'no-cors',redirect:'manual',signal:ctl.signal,cache:'no-store'}).catch(()=>{throw 0});
-    return{ok:true,ms,limit:1};
+    return (await nc(3000))?{ok:true,ms,limit:1}:{ok:false,ms:null};
   }catch(e){
     const ms=Math.round(performance.now()-t0);
-    try{await fetch(u,{mode:'no-cors',redirect:'manual',signal:ctl.signal,cache:'no-store'});return{ok:true,ms,limit:1}}
-    catch(e2){return{ok:false,ms:null}}
+    return (await nc(3000))?{ok:true,ms,limit:1}:{ok:false,ms:null};
   }finally{clearTimeout(tm)}
 }
 $('#btnLiveM3u').addEventListener('click',()=>{
@@ -2252,4 +2259,4 @@ renderPy();
 </body>
 </html>
 
-<!--yznav-ver:0517-->
+<!--yznav-ver:0518-->
