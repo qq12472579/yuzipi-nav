@@ -274,7 +274,7 @@ canvas.uvc{max-height:16px}
     <div class="lcard"><b id="lvGrpN">0</b><span>分组</span></div>
     <div class="lcard"><b id="lvCctvN">0</b><span>央视可用</span></div>
   </div>
-  <div class="lmeta"><span id="lvMeta">抓取 0 条 · 源 0/0 成功</span><span style="display:flex;gap:8px"><button class="btn" id="btnLiveExpand">全部展开</button></span></div>
+  <div class="lmeta"><span id="lvMeta">抓取 0 条 · 源 0/0 成功</span><span style="display:flex;gap:8px"><button class="btn" id="btnLiveProbe">📶 频道探测</button><button class="btn" id="btnLiveExpand">全部展开</button></span></div>
   <span id="liveInfo" style="display:none"></span>
   <div class="prog" id="progLive" style="display:none"><i></i></div>
   <div id="liveList"></div>
@@ -385,7 +385,7 @@ self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;try{const q
 window.__yzLog=[];
 function yzlogq(m){try{window.__yzLog.push(new Date().toTimeString().slice(0,8)+' '+m);if(window.__yzLog.length>500)window.__yzLog.shift()}catch(e){}}
 function yzlog(m){try{window.__yzLog.push(new Date().toTimeString().slice(0,8)+' '+m);if(window.__yzLog.length>500)window.__yzLog.shift();localStorage.setItem('yzDbg',window.__yzLog.join('\n'))}catch(e){}}
-yzlog('页面载入 0521');
+yzlog('页面载入 0522');
 window.addEventListener('error',function(e){yzlog('JS错误:'+(e.message||'')+' @行'+(e.lineno||'?'))});
 window.addEventListener('unhandledrejection',function(e){yzlog('未处理Promise:'+((e.reason&&(e.reason.message||e.reason))||''))});
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b)yzlog('点击:'+(b.id||b.textContent.trim().slice(0,12)))},true);
@@ -394,7 +394,7 @@ document.addEventListener('contextmenu',function(e){
   e.preventDefault();
   var d=document.createElement('div');
   d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.88);color:#fff;padding:16px;font:12px monospace;z-index:99999;overflow:auto;white-space:pre-wrap';
-  d.textContent='诊断日志(点我关闭)\n'+(window.__yzLog||[]).join('\n')+'\n页面:0521';
+  d.textContent='诊断日志(点我关闭)\n'+(window.__yzLog||[]).join('\n')+'\n页面:0522';
   d.onclick=function(){d.remove()};
   try{document.body.appendChild(d)}catch(e2){}
 },true);
@@ -1595,7 +1595,7 @@ function renderLive(){
       for(const s of disp){
         if((s.cls||0)<5)continue;
         shown++;
-        const lat=liveProbed?(s.ok?(s.ms!=null?s.ms+'ms':'受限'):(s.tbd?'未测':s.cert?'证书异常':'不可达')):(s.qok===1?'可达':(s.qok===0?'超时':''));
+        const lat=liveProbed?(s.ok?(s.ms!=null?s.ms+'ms':'受限'):(s.cert?'证书异常':'不可达')):'';
         const mb=s.bw?(s.bw/1e6).toFixed(1)+'M':fmtMb(s.sp);
         const res=s.rw?`${s.rw}×${s.rh}`:'';
         H.push(`<div class="lrow"><span class="cbox ${s.sel?'on':''}" data-lsel="${encodeURIComponent(c.key||c.n)}|${encodeURIComponent(s.u)}"></span><span class="lrn">${esc(c.n)}</span><span class="lri"><span class="lq">${clsName(s.cls)}</span>${res?` <span class="lmb">${res}</span>`:''}${mb?` <span class="lmb">${mb}</span>`:''}${lat?` <span class="llat">${lat}</span>`:''}</span><button class="lcopy" data-lcp="${esc(s.u)}">复制</button></div>`);
@@ -1647,11 +1647,41 @@ try{$('#liveList').addEventListener('click',e=>{
   const ga=e.target.closest('[data-lgall]');
   if(ga){const g=ga.dataset.lgall;const any=liveCh.filter(c=>c.g===g).some(c=>c.srcs.some(s=>s.sel));for(const c of liveCh.filter(x=>x.g===g))for(const s of c.srcs)s.sel=any?0:1;renderLive();return}
   const bt=e.target.closest('[data-lbest]');
-  if(bt){quickBest(bt.dataset.lbest,bt);return}
+  if(bt){const g=bt.dataset.lbest;let n=0,no=0;for(const c of liveCh.filter(x=>x.g===g)){const b=grpBestSrc(c);for(const s of c.srcs)s.sel=(b&&s===b)?1:0;if(b)n++;else no++}renderLive();toast(g+'：1080P 择优勾选 '+n+' 个频道'+(no?` · ${no} 个无 1080P 未勾选`:''));return}
   const gh=e.target.closest('[data-lgh]');
   if(gh){const g=gh.dataset.lgh;liveG=liveG===g?'':g;renderLive()}
 });}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#liveList').addEventListener('click',e=>{".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
-try{$('#btnLiveExpand').addEventListener('click',()=>{liveExpandAll=!liveExpandAll;$('#btnLiveExpand').textContent=liveExpandAll?'全部收起':'全部展开';renderLive()});}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#btnLiveExpand').addEventListener('click'".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
+try{$('#btnLiveProbe').addEventListener('click',async()=>{
+  if(!liveCh.length){toast('先加载直播源');return}
+  if(liveProbing){toast('探测进行中');return}
+  if(liveProbed&&!confirm('跳过 6 小时内已探过的源，只探新增/未判定，继续？'))return;
+  liveProbing=true;progShow('#progLive',true);
+  const target=liveCh;
+  const nowMs=Date.now();
+  const jobs=[];
+  for(const c of target)for(const s of c.srcs.slice(0,4)){
+    if(s.ok===true&&s.pt&&nowMs-s.pt<216e5)continue;
+    if(s.ok===false&&s.pt&&nowMs-s.pt<18e5)continue;
+    jobs.push({c,s});
+  }
+  let done=0,okn=0;
+  if(!jobs.length){liveProbing=false;progShow('#progLive',false);finishProbe(target,0,0);return}
+  const queue=[...jobs];
+  const worker=async()=>{
+    while(queue.length){
+      const j=queue.shift();
+      if(isBadCert(j.s.u)){j.s.ok=false;j.s.cert=1;j.s.ms=null;j.s.pt=Date.now()}
+      else{const r=await probeSrc(j.s.u);j.s.ok=r.ok;j.s.ms=r.ms;j.s.limit=!!r.limit;j.s.tbd=!!r.tbd;j.s.pt=Date.now();if(r.ok){okn++;
+        if(!j.s.rw){try{const rr=await fetchRaw(j.s.u,3000);if(rr.ok){const t=TD.decode(rr.buf);const m=/RESOLUTION=(\d+)x(\d+)/i.exec(t);if(m){j.s.rw=+m[1];j.s.rh=+m[2];j.s.cls=resCls(j.s.rw,j.s.rh)}const b=/BANDWIDTH=(\d+)/i.exec(t);if(b)j.s.bw=+b[1]}}catch(e){}}}}
+      done++;
+      progSet('#progLive',0.85*done/jobs.length);
+      if(done%20===0||done===jobs.length)renderLive();
+    }
+  };
+  await Promise.all(Array.from({length:20},worker));
+  finishProbe(target,okn,jobs.length);
+})}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#btnLiveProbe').addEventListener('cl".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
+  try{$('#btnLiveExpand').addEventListener('click',()=>{liveExpandAll=!liveExpandAll;$('#btnLiveExpand').textContent=liveExpandAll?'全部收起':'全部展开';renderLive()});}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#btnLiveExpand').addEventListener('click'".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 try{$('#btnLiveStop').addEventListener('click',()=>{liveStop=true;toast('已请求停止，抓到的频道会保留')});}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#btnLiveStop').addEventListener('click',(".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 try{$('#btnLiveLoad').addEventListener('click',loadLive);}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#btnLiveLoad').addEventListener('click',l".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 function quickAlive(u,ms){
@@ -1659,7 +1689,6 @@ function quickAlive(u,ms){
     return fetch(u,{mode:'no-cors',redirect:'manual',signal:c.signal,cache:'no-store'}).then(()=>{try{c.abort()}catch(e){}return 1}).catch(()=>0).finally(()=>clearTimeout(t))
   }catch(e){return Promise.resolve(0)}
 }
-let quickBusy=false;
 async function quickBest(g,btn){
   if(quickBusy){toast('上一轮检测还没跑完，稍等');return}
   const cs=liveCh.filter(x=>x.g===g);
@@ -1735,30 +1764,36 @@ async function finishProbe(target,okn,jobN){
   const sq=[...strict];
   const sworker=async()=>{while(sq.length){const s=sq.shift();try{const rs=await rangeSpeed(s.u);s.sp=(rs&&rs.sp!=null)?rs.sp:null}catch(e){s.sp=null}spdone++;progSet('#progLive',0.85+0.15*spdone/Math.max(strict.length,1))}};
   if(strict.length)await Promise.all(Array.from({length:6},sworker));
-  /* 探测只标注与排序：线路全部保留，不剔除、不动勾选 */
+  /* 宁缺毋滥：严格分组无达标源整条剔除；央视/卫视保证齐全 */
+  const beforeN=target.length;
   liveProbed=true;
+  liveCh=liveCh.filter(qOk);pruneLowSrcs();
   for(const c of liveCh){const okSrcs=c.srcs.filter(s=>s.ok&&s.ms!=null);c.nok=okSrcs.length;c.bestMs=okSrcs.length?Math.min(...okSrcs.map(s=>s.ms)):null}
+  /* 零预选：不自动勾选，用户点「选择最优」或自己勾 */
   progShow('#progLive',false);liveProbing=false;saveLiveCache();
+  const cut=beforeN-liveCh.length;
   const hdN=liveCh.reduce((a,c)=>a+c.srcs.filter(s=>s.ok&&(s.cls||0)>=7).length,0);
-  $('#liveInfo').textContent=liveSrcInfo+` · 可达 ${okn}/${jobN} 条源 · 1080P ${hdN} 条 · 探测仅供参考`;
+  $('#liveInfo').textContent=liveSrcInfo+` · 可达 ${okn}/${jobN} 条源 · 1080P ${hdN} 条`+(cut?` · 剔除不达标频道 ${cut} 个`:'');
   renderLive();
-  toast(`探测完成：可达 ${okn}/${jobN} 条源 · 全部线路保留，不可达仅标注`);
+  toast(`探测完成：可达 ${okn}/${jobN} 条 · 测速 ${strict.length} 条 · ${cut?`剔除 ${cut} 个不达标频道，`:''}每频道已自动勾选最优源`);
 }
 async function probeSrc(u){
   if(isBadCert(u))return{ok:false,cert:1};
   u=String(u).replace(/^https:/i,'http:');
+  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),3000);
   const t0=performance.now();
-  const nc=async(ms)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const rr=await fetch(u,{mode:'no-cors',redirect:'manual',signal:c.signal,cache:'no-store'});c.abort();return 1}catch(e){return 0}finally{clearTimeout(t)}};
-  /* no-cors 先行:WebView 里 http 源跨域 HEAD 必被 CORS 拒,可达性以 no-cors 为准 */
-  if(await nc(3000)){
-    const ms=Math.round(performance.now()-t0);
-    const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),3000);
-    try{const r=await fetch(u,{method:'HEAD',mode:'cors',redirect:'manual',signal:ctl.signal,cache:'no-store'});
-      if(r.status<400)return{ok:true,ms:Math.round(performance.now()-t0)}
-    }catch(e){}finally{clearTimeout(tm)}
+  try{
+    const r=await fetch(u,{method:'HEAD',mode:'cors',redirect:'manual',signal:ctl.signal,cache:'no-store'});
+    const ms=Math.round(performance.now()-t0);clearTimeout(tm);
+    if(r.type==='opaqueredirect'||r.status===0)return{ok:true,ms,limit:1};
+    if(r.status<400)return{ok:true,ms};
+    await fetch(u,{mode:'no-cors',redirect:'manual',signal:ctl.signal,cache:'no-store'}).catch(()=>{throw 0});
     return{ok:true,ms,limit:1};
-  }
-  return{ok:false,ms:null};
+  }catch(e){
+    const ms=Math.round(performance.now()-t0);
+    try{await fetch(u,{mode:'no-cors',redirect:'manual',signal:ctl.signal,cache:'no-store'});return{ok:true,ms,limit:1}}
+    catch(e2){return{ok:false,ms:null}}
+  }finally{clearTimeout(tm)}
 }
 try{$('#btnLiveM3u').addEventListener('click',()=>{
   if(!liveCh.length){toast('先加载直播源');return}
@@ -1809,7 +1844,7 @@ async function runAll(){
   btn.disabled=false;
 }
 try{$('#btnRunAll').addEventListener('click',runAll);}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#btnRunAll').addEventListener('click',run".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
-liveSrcInfo='点「抓取直播源」手动加载，加载完直接出列表';$('#liveInfo').textContent=liveSrcInfo;
+try{if(!loadLiveCache()){loadLiveBaked().then(()=>{liveSrcInfo='内置精选快照（秒开）· 点「抓取直播源」在线补新';$('#liveInfo').textContent=liveSrcInfo;renderLive()})}else{renderLive()};}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("loadLiveCache 启动".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 try{$('#btnStop').addEventListener('click',()=>{STOP=true;toast('已请求停止，当前批跑完即停')});}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#btnStop').addEventListener('click',()=>{".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 try{window.addEventListener('unhandledrejection',e=>{e.preventDefault()});}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("window.addEventListener('unhandledrejection'".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 try{window.addEventListener('error',e=>{if(e&&e.preventDefault)e.preventDefault()});}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("window.addEventListener('error',e=>{if(e&&e.".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
@@ -2117,4 +2152,4 @@ try{document.addEventListener('click',e=>{
 </script>
 </body>
 </html>
-<!--yznav-ver:0521-->
+<!--yznav-ver:0522-->
