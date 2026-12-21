@@ -173,7 +173,6 @@ canvas.uvc{display:block;max-width:100%}
 .lgrp{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 12px;overflow:hidden}
 .lgh{display:flex;align-items:center;gap:8px;padding:11px 10px}
 .lgn{font-size:14px;flex:0 0 auto}
-.lbest{margin-left:auto;background:#2563eb;color:#fff;border-radius:999px;padding:4px 11px;font-size:12px}
 .lgn2{color:var(--mut);font-size:12px}
 .larr{color:var(--mut);font-size:10px}
 .lrow{display:flex;align-items:center;gap:8px;padding:9px 10px;border-top:1px solid var(--line);font-size:13px}
@@ -386,7 +385,7 @@ self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;try{const q
 window.__yzLog=[];
 function yzlogq(m){try{window.__yzLog.push(new Date().toTimeString().slice(0,8)+' '+m);if(window.__yzLog.length>500)window.__yzLog.shift()}catch(e){}}
 function yzlog(m){try{window.__yzLog.push(new Date().toTimeString().slice(0,8)+' '+m);if(window.__yzLog.length>500)window.__yzLog.shift();localStorage.setItem('yzDbg',window.__yzLog.join('\n'))}catch(e){}}
-yzlog('页面载入 0519');
+yzlog('页面载入 0520');
 window.addEventListener('error',function(e){yzlog('JS错误:'+(e.message||'')+' @行'+(e.lineno||'?'))});
 window.addEventListener('unhandledrejection',function(e){yzlog('未处理Promise:'+((e.reason&&(e.reason.message||e.reason))||''))});
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b)yzlog('点击:'+(b.id||b.textContent.trim().slice(0,12)))},true);
@@ -395,7 +394,7 @@ document.addEventListener('contextmenu',function(e){
   e.preventDefault();
   var d=document.createElement('div');
   d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.88);color:#fff;padding:16px;font:12px monospace;z-index:99999;overflow:auto;white-space:pre-wrap';
-  d.textContent='诊断日志(点我关闭)\n'+(window.__yzLog||[]).join('\n')+'\n页面:0519';
+  d.textContent='诊断日志(点我关闭)\n'+(window.__yzLog||[]).join('\n')+'\n页面:0520';
   d.onclick=function(){d.remove()};
   try{document.body.appendChild(d)}catch(e2){}
 },true);
@@ -1589,7 +1588,7 @@ function renderLive(){
     const arr=groups[g];if(!arr||!arr.length)continue;grpN++;
     const gsel=arr.filter(c=>c.srcs.some(s=>s.sel)).length;
     const open=liveExpandAll||liveG===g;
-    H.push(`<div class="lgrp"><div class="lgh" data-lgh="${esc(g)}"><span class="cbox ${gsel===arr.length?'on':''}" data-lgall="${esc(g)}"></span><b class="lgn">${esc(g)}</b><span class="lbest" data-lbest="${esc(g)}">选择最优</span><span class="lgn2">${gsel}/${arr.length}</span><span class="larr">${open?'▲':'▼'}</span></div>`);
+    H.push(`<div class="lgrp"><div class="lgh" data-lgh="${esc(g)}"><span class="cbox ${gsel===arr.length?'on':''}" data-lgall="${esc(g)}"></span><b class="lgn">${esc(g)}</b><span class="lgn2">${gsel}/${arr.length}</span><span class="larr">${open?'▲':'▼'}</span></div>`);
     if(open)for(const c of arr){
       const disp=[...c.srcs].sort((a,b)=>liveProbed?((b.ok?1:0)-(a.ok?1:0))||((b.cls||0)-(a.cls||0))||((a.ms==null?9e5:a.ms)-(b.ms==null?9e5:b.ms)):((b.cls||0)-(a.cls||0))||(b.bw||0)-(a.bw||0));
       let shown=0;
@@ -1647,9 +1646,6 @@ try{$('#liveList').addEventListener('click',e=>{
   if(sel){const p=sel.dataset.lsel.split('|');const k=decodeURIComponent(p[0]),u=decodeURIComponent(p[1]);const c=liveCh.find(x=>(x.key||x.n)===k);const s=c&&c.srcs.find(x=>x.u===u);if(s){s.sel=s.sel?0:1;renderLive()}return}
   const ga=e.target.closest('[data-lgall]');
   if(ga){const g=ga.dataset.lgall;const any=liveCh.filter(c=>c.g===g).some(c=>c.srcs.some(s=>s.sel));for(const c of liveCh.filter(x=>x.g===g))for(const s of c.srcs)s.sel=any?0:1;renderLive();return}
-  const bt=e.target.closest('[data-lbest]');
-  if(bt){const g=bt.dataset.lbest;let n=0,no=0;for(const c of liveCh.filter(x=>x.g===g)){const okS=c.srcs.filter(s=>s.ok);if(!okS.length){no++;continue}
-    const b=grpBestSrc({srcs:okS});for(const s of c.srcs)s.sel=(b&&s===b)?1:0;if(b)n++}renderLive();toast(g+'：已勾可达最优 '+n+' 个频道'+(no?` · ${no} 个无可达源保持原勾选`:''));return}
   const gh=e.target.closest('[data-lgh]');
   if(gh){const g=gh.dataset.lgh;liveG=liveG===g?'':g;renderLive()}
 });}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#liveList').addEventListener('click',e=>{".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
@@ -1741,7 +1737,7 @@ try{$('#btnLiveM3u').addEventListener('click',()=>{
   if(!liveCh.length){toast('先加载直播源');return}
   const rows=[];
   for(const c of liveCh)for(const s of c.srcs)if(s.sel)rows.push({c,s});
-  if(!rows.length){toast('先勾选要导出的源（点分组里的「选择最优」一键勾选）');return}
+  if(!rows.length){toast('先勾选要导出的源（勾上再导出）');return}
   let out='#EXTM3U\n';
   for(const r of rows)out+=`#EXTINF:-1 tvg-name="${r.c.n.replace(/"/g,'')}" group-title="${r.c.g}",${r.c.n}\n${r.s.u}\n`;
   saveAs(`鼬子皮直播择优_${dd()}.m3u`,out,'audio/x-mpegurl',{hint:` · ${new Set(rows.map(r=>r.c.n)).size} 频道 / ${rows.length} 源（720P+）`});
@@ -2094,4 +2090,4 @@ try{document.addEventListener('click',e=>{
 </script>
 </body>
 </html>
-<!--yznav-ver:0519-->
+<!--yznav-ver:0520-->
