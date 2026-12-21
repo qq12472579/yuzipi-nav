@@ -275,7 +275,7 @@ canvas.uvc{max-height:16px}
     <div class="lcard"><b id="lvGrpN">0</b><span>分组</span></div>
     <div class="lcard"><b id="lvCctvN">0</b><span>央视可用</span></div>
   </div>
-  <div class="lmeta"><span id="lvMeta">抓取 0 条 · 源 0/0 成功</span><span style="display:flex;gap:8px"><button class="btn" id="btnLiveProbe">📶 频道探测</button><button class="btn" id="btnLiveExpand">全部展开</button></span></div>
+  <div class="lmeta"><span id="lvMeta">抓取 0 条 · 源 0/0 成功</span><span style="display:flex;gap:8px"><button class="btn" id="btnLiveExpand">全部展开</button></span></div>
   <span id="liveInfo" style="display:none"></span>
   <div class="prog" id="progLive" style="display:none"><i></i></div>
   <div id="liveList"></div>
@@ -1668,75 +1668,6 @@ $('#liveList').addEventListener('click',e=>{
 $('#btnLiveExpand').addEventListener('click',()=>{liveExpandAll=!liveExpandAll;$('#btnLiveExpand').textContent=liveExpandAll?'全部收起':'全部展开';renderLive()});
 $('#btnLiveStop').addEventListener('click',()=>{liveStop=true;toast('已请求停止，抓到的频道会保留')});
 $('#btnLiveLoad').addEventListener('click',loadLive);
-$('#btnLiveProbe').addEventListener('click',async()=>{
-  if(!liveCh.length){toast('先加载直播源');return}
-  if(liveProbing){toast('探测进行中');return}
-  if(liveProbed&&!confirm('跳过 6 小时内已探过的源，只探新增/未判定，继续？'))return;
-  liveProbing=true;progShow('#progLive',true);
-  const target=liveCh;
-  const nowMs=Date.now();
-  const jobs=[];
-  for(const c of target)for(const s of c.srcs.slice(0,4)){
-    if(s.ok===true&&s.pt&&nowMs-s.pt<216e5)continue;
-    if(s.ok===false&&s.pt&&nowMs-s.pt<18e5)continue;
-    jobs.push({c,s});
-  }
-  let done=0,okn=0;
-  if(!jobs.length){liveProbing=false;progShow('#progLive',false);finishProbe(target,0,0);return}
-  const queue=[...jobs];
-  const worker=async()=>{
-    while(queue.length){
-      const j=queue.shift();
-      if(isBadCert(j.s.u)){j.s.ok=false;j.s.cert=1;j.s.ms=null;j.s.pt=Date.now()}
-      else{const r=await probeSrc(j.s.u);j.s.ok=r.ok;j.s.ms=r.ms;j.s.limit=!!r.limit;j.s.tbd=!!r.tbd;j.s.pt=Date.now();if(r.ok){okn++;
-        if(!j.s.rw){try{const rr=await fetchRaw(j.s.u,3000);if(rr.ok){const t=TD.decode(rr.buf);const m=/RESOLUTION=(\d+)x(\d+)/i.exec(t);if(m){j.s.rw=+m[1];j.s.rh=+m[2];j.s.cls=resCls(j.s.rw,j.s.rh)}const b=/BANDWIDTH=(\d+)/i.exec(t);if(b)j.s.bw=+b[1]}}catch(e){}}}}
-      done++;
-      progSet('#progLive',0.85*done/jobs.length);
-      if(done%20===0||done===jobs.length)renderLive();
-    }
-  };
-  await Promise.all(Array.from({length:20},worker));
-  finishProbe(target,okn,jobs.length);
-});
-async function finishProbe(target,okn,jobN){
-  /* 品质测速：严格分组逐条 Range 拉流（http 强制、3s 上限），结果缓存 */
-  const strict=[];
-  for(const c of target)if(LIVE_STRICT.has(c.g))for(const s of c.srcs)if(s.ok&&s.sp==null)strict.push(s);
-  let spdone=0;
-  const sq=[...strict];
-  const sworker=async()=>{while(sq.length){const s=sq.shift();try{const rs=await rangeSpeed(s.u);s.sp=(rs&&rs.sp!=null)?rs.sp:null}catch(e){s.sp=null}spdone++;progSet('#progLive',0.85+0.15*spdone/Math.max(strict.length,1))}};
-  if(strict.length)await Promise.all(Array.from({length:6},sworker));
-  /* 宁缺毋滥：严格分组无达标源整条剔除；央视/卫视保证齐全 */
-  const beforeN=target.length;
-  liveProbed=true;
-  liveCh=liveCh.filter(qOk);pruneLowSrcs();
-  for(const c of liveCh){const okSrcs=c.srcs.filter(s=>s.ok&&s.ms!=null);c.nok=okSrcs.length;c.bestMs=okSrcs.length?Math.min(...okSrcs.map(s=>s.ms)):null}
-  /* 零预选：不自动勾选，用户点「选择最优」或自己勾 */
-  progShow('#progLive',false);liveProbing=false;saveLiveCache();
-  const cut=beforeN-liveCh.length;
-  const hdN=liveCh.reduce((a,c)=>a+c.srcs.filter(s=>s.ok&&(s.cls||0)>=7).length,0);
-  $('#liveInfo').textContent=liveSrcInfo+` · 可达 ${okn}/${jobN} 条源 · 1080P ${hdN} 条`+(cut?` · 剔除不达标频道 ${cut} 个`:'');
-  renderLive();
-  toast(`探测完成：可达 ${okn}/${jobN} 条 · 测速 ${strict.length} 条 · ${cut?`剔除 ${cut} 个不达标频道，`:''}每频道已自动勾选最优源`);
-}
-async function probeSrc(u){
-  if(isBadCert(u))return{ok:false,cert:1};
-  u=String(u).replace(/^https:/i,'http:');
-  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),3000);
-  const t0=performance.now();
-  try{
-    const r=await fetch(u,{method:'HEAD',mode:'cors',redirect:'manual',signal:ctl.signal,cache:'no-store'});
-    const ms=Math.round(performance.now()-t0);clearTimeout(tm);
-    if(r.type==='opaqueredirect'||r.status===0)return{ok:true,ms,limit:1};
-    if(r.status<400)return{ok:true,ms};
-    await fetch(u,{mode:'no-cors',redirect:'manual',signal:ctl.signal,cache:'no-store'}).catch(()=>{throw 0});
-    return{ok:true,ms,limit:1};
-  }catch(e){
-    const ms=Math.round(performance.now()-t0);
-    try{await fetch(u,{mode:'no-cors',redirect:'manual',signal:ctl.signal,cache:'no-store'});return{ok:true,ms,limit:1}}
-    catch(e2){return{ok:false,ms:null}}
-  }finally{clearTimeout(tm)}
-}
 $('#btnLiveM3u').addEventListener('click',()=>{
   if(!liveCh.length){toast('先加载直播源');return}
   const rows=[];
@@ -2216,4 +2147,4 @@ renderPy();
 </body>
 </html>
 
-<!--yznav-ver:0511-->
+<!--yznav-ver:0512-->
