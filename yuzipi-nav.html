@@ -173,7 +173,7 @@ canvas.uvc{display:block;max-width:100%}
 .lgrp{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 12px;overflow:hidden}
 .lgh{display:flex;align-items:center;gap:8px;padding:11px 10px}
 .lgn{font-size:14px;flex:0 0 auto}
-.lgn2{color:var(--mut);font-size:12px}
+ .lbest{margin-left:auto;background:#2563eb;color:#fff;border-radius:999px;padding:4px 11px;font-size:12px} .lgn2{color:var(--mut);font-size:12px}
 .larr{color:var(--mut);font-size:10px}
 .lrow{display:flex;align-items:center;gap:8px;padding:9px 10px;border-top:1px solid var(--line);font-size:13px}
 .lrn{width:32%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -385,7 +385,7 @@ self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;try{const q
 window.__yzLog=[];
 function yzlogq(m){try{window.__yzLog.push(new Date().toTimeString().slice(0,8)+' '+m);if(window.__yzLog.length>500)window.__yzLog.shift()}catch(e){}}
 function yzlog(m){try{window.__yzLog.push(new Date().toTimeString().slice(0,8)+' '+m);if(window.__yzLog.length>500)window.__yzLog.shift();localStorage.setItem('yzDbg',window.__yzLog.join('\n'))}catch(e){}}
-yzlog('页面载入 0520');
+yzlog('页面载入 0521');
 window.addEventListener('error',function(e){yzlog('JS错误:'+(e.message||'')+' @行'+(e.lineno||'?'))});
 window.addEventListener('unhandledrejection',function(e){yzlog('未处理Promise:'+((e.reason&&(e.reason.message||e.reason))||''))});
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b)yzlog('点击:'+(b.id||b.textContent.trim().slice(0,12)))},true);
@@ -394,7 +394,7 @@ document.addEventListener('contextmenu',function(e){
   e.preventDefault();
   var d=document.createElement('div');
   d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.88);color:#fff;padding:16px;font:12px monospace;z-index:99999;overflow:auto;white-space:pre-wrap';
-  d.textContent='诊断日志(点我关闭)\n'+(window.__yzLog||[]).join('\n')+'\n页面:0520';
+  d.textContent='诊断日志(点我关闭)\n'+(window.__yzLog||[]).join('\n')+'\n页面:0521';
   d.onclick=function(){d.remove()};
   try{document.body.appendChild(d)}catch(e2){}
 },true);
@@ -1588,14 +1588,14 @@ function renderLive(){
     const arr=groups[g];if(!arr||!arr.length)continue;grpN++;
     const gsel=arr.filter(c=>c.srcs.some(s=>s.sel)).length;
     const open=liveExpandAll||liveG===g;
-    H.push(`<div class="lgrp"><div class="lgh" data-lgh="${esc(g)}"><span class="cbox ${gsel===arr.length?'on':''}" data-lgall="${esc(g)}"></span><b class="lgn">${esc(g)}</b><span class="lgn2">${gsel}/${arr.length}</span><span class="larr">${open?'▲':'▼'}</span></div>`);
+    H.push(`<div class="lgrp"><div class="lgh" data-lgh="${esc(g)}"><span class="cbox ${gsel===arr.length?'on':''}" data-lgall="${esc(g)}"></span><b class="lgn">${esc(g)}</b><span class="lbest" data-lbest="${esc(g)}">选择最优</span><span class="lgn2">${gsel}/${arr.length}</span><span class="larr">${open?'▲':'▼'}</span></div>`);
     if(open)for(const c of arr){
       const disp=[...c.srcs].sort((a,b)=>liveProbed?((b.ok?1:0)-(a.ok?1:0))||((b.cls||0)-(a.cls||0))||((a.ms==null?9e5:a.ms)-(b.ms==null?9e5:b.ms)):((b.cls||0)-(a.cls||0))||(b.bw||0)-(a.bw||0));
       let shown=0;
       for(const s of disp){
         if((s.cls||0)<5)continue;
         shown++;
-        const lat=liveProbed?(s.ok?(s.ms!=null?s.ms+'ms':'受限'):(s.tbd?'未测':s.cert?'证书异常':'不可达')):'';
+        const lat=liveProbed?(s.ok?(s.ms!=null?s.ms+'ms':'受限'):(s.tbd?'未测':s.cert?'证书异常':'不可达')):(s.qok===1?'可达':(s.qok===0?'超时':''));
         const mb=s.bw?(s.bw/1e6).toFixed(1)+'M':fmtMb(s.sp);
         const res=s.rw?`${s.rw}×${s.rh}`:'';
         H.push(`<div class="lrow"><span class="cbox ${s.sel?'on':''}" data-lsel="${encodeURIComponent(c.key||c.n)}|${encodeURIComponent(s.u)}"></span><span class="lrn">${esc(c.n)}</span><span class="lri"><span class="lq">${clsName(s.cls)}</span>${res?` <span class="lmb">${res}</span>`:''}${mb?` <span class="lmb">${mb}</span>`:''}${lat?` <span class="llat">${lat}</span>`:''}</span><button class="lcopy" data-lcp="${esc(s.u)}">复制</button></div>`);
@@ -1646,12 +1646,39 @@ try{$('#liveList').addEventListener('click',e=>{
   if(sel){const p=sel.dataset.lsel.split('|');const k=decodeURIComponent(p[0]),u=decodeURIComponent(p[1]);const c=liveCh.find(x=>(x.key||x.n)===k);const s=c&&c.srcs.find(x=>x.u===u);if(s){s.sel=s.sel?0:1;renderLive()}return}
   const ga=e.target.closest('[data-lgall]');
   if(ga){const g=ga.dataset.lgall;const any=liveCh.filter(c=>c.g===g).some(c=>c.srcs.some(s=>s.sel));for(const c of liveCh.filter(x=>x.g===g))for(const s of c.srcs)s.sel=any?0:1;renderLive();return}
+  const bt=e.target.closest('[data-lbest]');
+  if(bt){quickBest(bt.dataset.lbest,bt);return}
   const gh=e.target.closest('[data-lgh]');
   if(gh){const g=gh.dataset.lgh;liveG=liveG===g?'':g;renderLive()}
 });}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#liveList').addEventListener('click',e=>{".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 try{$('#btnLiveExpand').addEventListener('click',()=>{liveExpandAll=!liveExpandAll;$('#btnLiveExpand').textContent=liveExpandAll?'全部收起':'全部展开';renderLive()});}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#btnLiveExpand').addEventListener('click'".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 try{$('#btnLiveStop').addEventListener('click',()=>{liveStop=true;toast('已请求停止，抓到的频道会保留')});}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#btnLiveStop').addEventListener('click',(".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 try{$('#btnLiveLoad').addEventListener('click',loadLive);}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#btnLiveLoad').addEventListener('click',l".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
+function quickAlive(u,ms){
+  try{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
+    return fetch(u,{mode:'no-cors',redirect:'manual',signal:c.signal,cache:'no-store'}).then(()=>{try{c.abort()}catch(e){}return 1}).catch(()=>0).finally(()=>clearTimeout(t))
+  }catch(e){return Promise.resolve(0)}
+}
+let quickBusy=false;
+async function quickBest(g,btn){
+  if(quickBusy){toast('上一轮检测还没跑完，稍等');return}
+  const cs=liveCh.filter(x=>x.g===g);
+  const rows=[];
+  for(const c of cs)for(const s of c.srcs)if((s.cls||0)>=5)rows.push({s});
+  if(!rows.length){toast(g+'：没有可检测的线路');return}
+  quickBusy=true;const old=btn?btn.textContent:'选择最优';if(btn)btn.textContent='检测中…';
+  const t0=Date.now();let okn=0,done=0;
+  const q=rows.slice(0,80);
+  const w=async()=>{while(q.length&&Date.now()-t0<28000){const r=q.shift();const v=await quickAlive(r.s.u,3000);r.s.qok=v?1:0;if(v)okn++;done++}};
+  try{await Promise.race([Promise.all(Array.from({length:12},w)),new Promise(res=>setTimeout(res,30000))])}catch(e){}
+  let n=0,no=0;
+  for(const c of cs){const okS=c.srcs.filter(s=>(s.cls||0)>=5&&s.qok===1);
+    if(okS.length){let b=okS[0];for(const s of okS)if((s.cls||0)>(b.cls||0))b=s;for(const s of c.srcs)s.sel=(s===b)?1:0;n++}
+    else no++}
+  quickBusy=false;
+  renderLive();
+  toast(okn?(g+'：已勾可达最优 '+n+' 个频道'+(no?` · ${no} 个无可达保持原勾选`:'')):(g+'：本轮 '+done+' 条线路无可达，全部保持原勾选'));
+}
 async function runLiveProbe(){
   if(!liveCh.length){return}
   if(liveProbing){return}
@@ -2090,4 +2117,4 @@ try{document.addEventListener('click',e=>{
 </script>
 </body>
 </html>
-<!--yznav-ver:0520-->
+<!--yznav-ver:0521-->
