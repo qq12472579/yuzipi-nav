@@ -1203,9 +1203,18 @@ function isTextBlob(b){return /^text\/|json|python|mpegurl|javascript|plain|csv/
 async function tryBridge(name,blob){
   try{
     if(window.YuzipiSave&&typeof window.YuzipiSave.save==='function'){
-      const data=isTextBlob(blob)?await blob.text():await blobToB64(blob);
-      const p=await window.YuzipiSave.save(name,blob.type||'application/octet-stream',data);
-      toast('已保存：'+((p&&String(p).replace(/^file:\/\//,''))||name));return 'saved';
+      const mime=blob.type||'application/octet-stream';
+      const hasST=typeof window.YuzipiSave.saveText==='function';
+      let p;
+      if(hasST&&isTextBlob(blob)){
+        p=await window.YuzipiSave.saveText(name,mime,await blob.text());
+      }else{
+        p=await window.YuzipiSave.save(name,mime,await blobToB64(blob));
+      }
+      p=(p==null)?'':String(p).replace(/^file:\/\//,'');
+      if(p==='cancelled')return 'cancelled';
+      if(p){toast('已保存：'+p);return 'saved'}
+      return hasST?'cancelled':'saved';
     }
   }catch(e){if(e&&e.name==='AbortError')return 'cancelled'}
   return null;
@@ -2140,4 +2149,4 @@ renderPy();
 </body>
 </html>
 
-<!--yznav-ver:0506-->
+<!--yznav-ver:0507-->
