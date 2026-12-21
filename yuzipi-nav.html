@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#141210">
+<meta name="theme-color" content="#121212">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,7 +12,12 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232563eb'/%3E%3Ctext x='50' y='68' font-size='48' text-anchor='middle' fill='%23141210' font-family='sans-serif' font-weight='bold'%3ETV%3C/text%3E%3C/svg%3E">
 <link rel="manifest" id="manifest">
 <style>
-:root{--bg:#121212;--card:#1c1c1c;--card2:#262626;--line:#323232;--tx:#ececec;--mut:#a8a8a8;--pri:#2563eb;--pri2:#60a5fa;--ok:#3ecf72;--warn:#eec258;--bad:#ef7b7b;--cors:#5aa2e8;--r:14px}
+:root{--bg:#121212;--card:#1c1c1c;--card2:#262626;--line:#323232;--tx:#ececec;--mut:#a8a8a8;--pri:#2563eb;--pri2:#60a5fa;--ok:#3ecf72;--warn:#eec258;--bad:#ef7b7b;--cors:var(--pri2);--r:14px}
+
+/* 浅色主题：天蓝调清爽蓝白 */
+:root[data-th="light"]{--bg:#eef5fb;--card:#ffffff;--card2:#f3f8fd;--line:#d3e0ec;--tx:#16202b;--mut:#51637a;--pri:#1877c9;--pri2:#1668b8;--ok:#0f7a35;--warn:#8a5a00;--bad:#b42727;--cors:#1668b8}
+:root[data-th="light"] .st.bad{background:#fae3e3}
+:root[data-th="light"] .st.unknown{background:#f7ecd4}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{background:var(--bg);color:var(--tx);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:15px;padding-bottom:90px}
 main{max-width:760px;margin:0 auto;padding:0 12px}
@@ -23,7 +28,7 @@ header{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,var(--
 .iconbtn{background:var(--card2);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:7px 11px;font-size:16px;cursor:pointer}
 .tabs{display:flex;gap:6px;margin:10px 0 8px}
 .tab{flex:1;text-align:center;padding:8px 0;border-radius:10px;background:var(--card2);border:1px solid var(--line);color:var(--mut);font-weight:600;font-size:14px;cursor:pointer}
-.tab.on{background:var(--pri);border-color:#60a5fa;color:#fff}
+.tab.on{background:var(--pri);border-color:var(--pri2);color:#fff}
 .search{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:8px}
 .search input{flex:1;background:none;border:none;outline:none;color:var(--tx);font-size:15px;min-width:0}
 .search .clr{color:var(--mut);cursor:pointer;padding:0 4px}
@@ -31,15 +36,15 @@ header{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,var(--
 .chips::-webkit-scrollbar{display:none}
 .chip{flex-shrink:0;padding:5px 11px;border-radius:99px;background:var(--card2);border:1px solid var(--line);color:var(--mut);font-size:13px;cursor:pointer;white-space:nowrap}
 .chip b{font-weight:700;margin-left:3px}
-.chip.on{background:var(--pri);border-color:#60a5fa;color:#fff}
-.chip.s-ok.on{background:var(--ok);border-color:var(--ok);color:#0d2416}
+.chip.on{background:var(--pri);border-color:var(--pri2);color:#fff}
+.chip.s-ok.on{background:var(--ok);border-color:var(--ok);color:#fff}
 .chip.s-bad.on{background:var(--bad);border-color:var(--bad);color:#fff}
 .chip.s-cors.on{background:var(--cors);border-color:var(--cors);color:#0c1e30}
 .chip.s-unknown.on{background:var(--warn);border-color:var(--warn);color:#2c2109}
 .bar{display:flex;align-items:center;gap:8px;margin:2px 0 8px;flex-wrap:wrap}
 .bar .sub{color:var(--mut);font-size:12px;flex:1;min-width:120px}
 .btn{background:var(--card2);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:8px 13px;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
-.btn.pri{background:var(--pri);border-color:#60a5fa;color:#fff}
+.btn.pri{background:var(--pri);border-color:var(--pri2);color:#fff}
 .btn.danger{background:none;border-color:var(--bad);color:var(--bad)}
 .btn:disabled{opacity:.5}
 .prog{height:4px;border-radius:99px;background:var(--card2);overflow:hidden;margin:6px 0;display:none}
@@ -53,7 +58,7 @@ header{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,var(--
 .card .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
 .card .nm{font-weight:700;font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tag{flex-shrink:0;font-size:10px;padding:2px 7px;border-radius:99px;background:var(--card2);border:1px solid var(--line);color:var(--mut)}
-.tag.t{color:#60a5fa;border-color:#1e40af}
+.tag.t{color:var(--pri2);border-color:#1e40af}
 .tag.py{color:#c58af9;border-color:#5a3a6e}
 .tag.core{color:var(--ok);border-color:#1d5c33}
 .tag.m{color:var(--cors);border-color:#274a68}
@@ -66,15 +71,15 @@ header{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,var(--
 .st.bad{background:#2c2c2c;color:var(--bad)}
 .acts{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
 .acts .btn{padding:6px 11px;font-size:13px}
-.acts .btn.cp{border-color:#3b82f6;color:#60a5fa}
+.acts .btn.cp{border-color:#3b82f6;color:var(--pri2)}
 .okc{color:#22c55e;font-weight:700}
 .cards3{display:flex;gap:8px}
 .cards3 .sc{flex:1;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}
 .cards3 .sc b{font-size:22px;display:block}
 .cards3 .sc span{font-size:11px;color:var(--mut)}
-.cards3 .sc.ok b{color:#22c55e}
-.cards3 .sc.mu b{color:#a78bfa}
-.cards3 .sc.w4 b{color:#e8b23e}
+.cards3 .sc.ok b{color:var(--ok)}
+.cards3 .sc.mu b{color:var(--pri2)}
+.cards3 .sc.w4 b{color:var(--warn)}
 .fold{border:1px solid var(--line);border-radius:var(--r);background:var(--card);margin:10px 0}
 .fold summary{padding:12px 14px;cursor:pointer;color:var(--mut);font-size:13px}
 .fold .fin{padding:0 10px 10px}
@@ -131,11 +136,11 @@ h3.sec{font-size:14px;color:var(--mut);margin:14px 0 8px;font-weight:600}
 @keyframes ndlSway{0%,100%{transform:rotate(0deg)}50%{transform:rotate(10deg)}}
 .btn svg{width:15px;height:15px;vertical-align:-2.5px;margin-right:3px}
 .tb.on svg{stroke-width:2.4}
-.tb.on{color:#60a5fa}
+.tb.on{color:var(--pri2)}
 @keyframes paneIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .pane-in{animation:paneIn .13s ease both}
 body{padding-bottom:62px}
-.bigbtn{width:100%;padding:15px;font-size:17px;font-weight:700;border:none;border-radius:14px;background:linear-gradient(135deg,#2e7d32,#43a047);color:#fff;margin:2px 0 10px;font-family:inherit}
+.bigbtn{width:100%;padding:15px;font-size:17px;font-weight:700;border:none;border-radius:14px;background:linear-gradient(135deg,#166534,#15803d);color:#fff;margin:2px 0 10px;font-family:inherit}
 .bigbtn:disabled{opacity:.55}
 #pasteBox{width:100%;box-sizing:border-box;min-height:88px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;background:var(--card2);color:var(--tx);margin-bottom:8px;font-family:inherit}
 .snap{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -177,7 +182,7 @@ canvas.uvc{display:block;max-width:100%}
 .lq{color:var(--ok);font-weight:600}
 .lmb{color:var(--warn);font-weight:600}
 .llat{color:var(--mut)}
-.lcopy{border:1px solid #2563eb;color:#5aa2e8;background:none;border-radius:8px;padding:3px 12px;font-size:12px}
+.lcopy{border:1px solid #2563eb;color:var(--pri2);background:none;border-radius:8px;padding:3px 12px;font-size:12px}
 .cbox{width:16px;height:16px;border:1.5px solid #64748b;border-radius:4px;flex:0 0 auto;display:inline-block;position:relative}
 /* ---- 卡片紧凑化（2026-12-22 用户定稿：同屏多显示 ~50%） ---- */
 .card{padding:7px 9px;margin-bottom:6px;border-left-width:2px}
@@ -200,11 +205,11 @@ canvas.uvc{max-height:16px}
 .grab .gt{font-size:16px;font-weight:700}
 .grab .gd{font-size:12px;color:var(--mut);margin:6px 0 10px}
 .gl{display:flex;justify-content:space-between;font-size:12px}
-.gl span{color:#5aa2e8}
+.gl span{color:var(--pri2)}
 .gcur{font-size:11px;color:var(--mut);margin:4px 0 8px;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.gbar{height:6px;border-radius:99px;background:#2a2622;overflow:hidden;margin-bottom:10px}
+.gbar{height:6px;border-radius:99px;background:#2a2a2a;overflow:hidden;margin-bottom:10px}
 .gbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3b82f6,#a855f7);transition:width .2s}
-.grab .btn{border:1px solid #2563eb;color:#5aa2e8;background:none;border-radius:10px;padding:6px 16px;font-size:13px}
+.grab .btn{border:1px solid #2563eb;color:var(--pri2);background:none;border-radius:10px;padding:6px 16px;font-size:13px}
 .ge{font-size:11px;color:var(--mut);margin-top:8px}
 .lfoot{position:fixed;left:0;right:0;bottom:52px;box-shadow:0 -4px 12px rgba(0,0,0,.35);background:var(--card2);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:10px 14px;z-index:40}
 .lfoot b{font-size:14px;color:var(--tx)}
@@ -220,7 +225,7 @@ canvas.uvc{max-height:16px}
 .epglist{max-height:56vh;overflow:auto}
 .epg-row{display:flex;gap:8px;padding:7px 4px;border-bottom:1px solid var(--line);font-size:13px;color:var(--tx)}
 .epg-row b{color:var(--mut);font-weight:400;flex:none;font-variant-numeric:tabular-nums}
-.epg-row.cur{color:#60a5fa}
+.epg-row.cur{color:var(--pri2)}
 .epg-row .epg-t{flex:1;min-width:0}
 .epg-prog{flex:none;width:64px;height:3px;background:#2c2622;border-radius:2px;overflow:hidden;align-self:center}
 .epg-prog i{display:block;height:100%;background:var(--pri)}
@@ -330,6 +335,22 @@ canvas.uvc{max-height:16px}
   <div id="zySheetList"></div>
   <div class="help">粘贴添加入口在设置页，新加线路会出现在这里。</div>
 </div></div>
+<div class="sheet" id="expSheet"><div class="panel">
+  <h3>导出文件</h3>
+  <div class="help">目标：<b id="expName"></b></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+    <button class="btn" id="expDlBtn">⬇ 触发下载</button>
+    <button class="btn" id="expShareBtn">📤 分享保存</button>
+    <button class="btn" id="expCopyBtn">📋 复制全文</button>
+    <button class="btn" data-close>关闭</button>
+  </div>
+  <div class="help" style="margin-top:6px">下载落到系统「下载 / Download」目录；分享保存可自选文件夹；没落盘绝不报成功。</div>
+</div></div>
+<div class="sheet" id="expNameSheet"><div class="panel">
+  <h3>导出文件</h3>
+  <div class="field"><label>文件名（可改）</label><input id="expNmIn" inputmode="text" style="width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;color:var(--tx);font-size:14px"></div>
+  <div style="display:flex;gap:8px;margin-top:8px"><button class="btn pri" id="expNmOk">开始导出</button><button class="btn" data-close>取消</button></div>
+</div></div>
 <div class="sheet" id="epgSheet"><div class="panel">
   <div class="field" style="display:flex;justify-content:space-between;align-items:center"><b id="epgTitle">节目单</b><button class="btn" data-close>关闭</button></div>
   <div id="epgList" class="epglist"></div>
@@ -345,6 +366,7 @@ canvas.uvc{max-height:16px}
     <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="ghReset">重置默认</button><button class="btn pri" id="ghOk">确定</button></div>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="sSave">保存并拉取</button><button class="btn" id="sUpdate">🔄 检查更新</button><button class="btn" id="sExportBak">⬇ 导出完整备份</button><button class="btn" id="sImportBak">⬆ 导入备份</button><button class="btn" id="sExportSw">⬇ 导出 sw.js</button><button class="btn danger" id="sClear">🗑 清空验活历史</button></div>
+  <div class="field" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px"><b>🎨 外观</b><span style="display:flex;gap:6px"><button class="btn" data-thset="auto">跟随系统</button><button class="btn" data-thset="dark">深色</button><button class="btn" data-thset="light">天蓝浅色</button></span></div>
   <input type="file" id="bakFile" accept=".json" style="display:none">
   <div class="cards3" id="setStat"></div>
 <div class="field" style="margin-top:10px"><label>自用线路清单（内置 35 · 手加 <span id="seedMyN">0</span>）</label><div class="help" id="seedList" style="max-height:220px;overflow:auto"></div><div style="display:flex;gap:6px;margin-top:6px"><input id="seedAdd" placeholder="粘贴源地址/配置地址" style="flex:1;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;color:var(--tx);font-size:14px"><button class="btn" id="seedAddBtn">添加</button></div><div class="help" style="margin-top:4px">你发的链接都会挂在这里标「手加」，跑「全网搜寻和验证」就实测计入。</div></div>
@@ -875,7 +897,7 @@ function progUpd(done,total,label,cur){
   const pct=Math.min(100,Math.round(done/Math.max(1,total)*100));
   const a=$('#progTxt');
   if(a){a.style.display='block';
-  a.innerHTML=`<div style="display:flex;justify-content:space-between;font-weight:700"><span>${esc(label||'')}（${done}/${total}）</span><span style="color:#60a5fa">${pct}%</span></div>${cur?`<div style="font-size:11px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">正在处理：${esc(cur)}</div>`:''}`}
+  a.innerHTML=`<div style="display:flex;justify-content:space-between;font-weight:700"><span>${esc(label||'')}（${done}/${total}）</span><span style="color:var(--pri2)">${pct}%</span></div>${cur?`<div style="font-size:11px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">正在处理：${esc(cur)}</div>`:''}`}
 }
 function ptxt(t){const a=$('#progTxt');if(a){a.style.display='block';a.textContent=t}const b=$('#taskStat');if(b)b.textContent=t}
 function progPct(p,txt){progSet('#progTask',p);if(txt)ptxt(txt)}
@@ -1128,7 +1150,7 @@ $('#sSave').addEventListener('click',()=>{remoteUrl=$('#sRemote').value.trim()||
 $('#sUpdate').addEventListener('click',async()=>{toast('正在检查更新…');await pullRemote(true);verifyAll(items.filter(i=>i.src==='remote'||i.src==='seed'&&i.s!=='v'))});
 $('#sExportBak').addEventListener('click',()=>{
   const bak={app:'鼬子皮接口导航',v:3,ts:nowISO(),items,hist,remoteUrl,snaps,settings:{}};
-  saveAs(`鼬子皮导航备份_${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(bak,null,2),'application/json');toast('备份已导出');
+  saveAs(`鼬子皮导航备份_${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(bak,null,2),'application/json',{hint:' · 全量备份'});
 });
 $('#sImportBak').addEventListener('click',()=>$('#bakFile').click());
 $('#bakFile').addEventListener('change',async e=>{
@@ -1147,7 +1169,7 @@ $('#bakFile').addEventListener('change',async e=>{
   e.target.value='';
 });
 $('#sClear').addEventListener('click',()=>{hist=[];LS.set('hist',hist);snaps=[];LS.set('snaps',snaps);LS.del('lastVerify');LS.del('lastStat');toast('验活历史与快照已清空');$('#btnSettings').click()});
-$('#sExportSw').addEventListener('click',()=>{saveAs('sw.js',$('#sw-src').textContent,'text/javascript');toast('sw.js 已导出，放到本 HTML 同目录即可离线')});
+$('#sExportSw').addEventListener('click',()=>{saveAs('sw.js',$('#sw-src').textContent,'text/javascript',{hint:' · 放本 HTML 同目录即可离线'})});
 
 /* ================= 导出：多仓 JSON / 复制全部可用 ================= */
 function multiJson(list){
@@ -1159,33 +1181,101 @@ function download(name,text,mime){
   a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
 }
 const dd=()=>new Date().toISOString().slice(0,10);
-async function saveAs(name,text,mime){
-  const blob=new Blob([text],{type:mime});
-  /* 零级：App 原生保存桥（WebView 壳），可自选目录改文件名 */
-  if(window.YuzipiSave&&window.YuzipiSave.save){
-    try{
-      const b64=await new Promise(function(res){try{const fr=new FileReader();fr.onload=function(){res(String(fr.result).split(',')[1]||'')};fr.onerror=function(){res(null)};fr.readAsDataURL(blob)}catch(_){res(null)}});
-      if(b64){
-        const ok=await new Promise(function(res){window.yuzipiSaveDone=res;try{window.YuzipiSave.save(name,mime,b64)}catch(e){res(null)}});
-        if(ok===true)return;
-        if(ok===false)return;
-      }
-    }catch(e){}
-  }
-  /* 一级：系统保存框，可自选文件夹；取消则不动 */
-  if(window.showSaveFilePicker){
-    try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:'导出文件',accept:{[mime]:['.'+(name.split('.').pop()||'txt')]}}]});const w=await h.createWritable();await w.write(blob);await w.close();toast('已保存：'+name);return}catch(e){if(e&&e.name==='AbortError')return}
-  }
-  /* 二级：系统分享面板，Android 上选「保存到文件 / 文件管理器」可挑文件夹 */
-  try{
-    const f=new File([blob],name,{type:mime});
-    if(navigator.canShare&&navigator.canShare({files:[f]})){
-      try{await navigator.share({files:[f],title:name});toast('交给系统保存：选「保存到文件」可挑文件夹');return}catch(e){if(e&&e.name==='AbortError')return}
-    }
-  }catch(e){}
-  /* 三级：直接落下载目录，明确告知位置，绝不让文件无声消失 */
-  download(name,text,mime);toast('此浏览器不支持选文件夹，文件已存到「下载 / Download」目录：'+name);
+async function blobDataURL(blob){return new Promise(res=>{try{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res(null);r.readAsDataURL(blob)}catch(e){res(null)}})}
+function triggerDownload(name,blob){
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.style.display='none';document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  blobDataURL(blob).then(du=>{if(!du)return;try{const a2=document.createElement('a');a2.href=du;a2.download=name;a2.style.display='none';document.body.appendChild(a2);a2.click();a2.remove()}catch(e){}})
 }
+let expPend=null;
+function expSheetOpen(st){expPend=st;$('#expName').textContent=st.name;$('#expCopyBtn').style.display=st.isText?'':'none';$('#expSheet').classList.add('show')}
+async function expShare(){
+  const st=expPend;if(!st)return;
+  try{
+    const f=new File([st.blob],st.name);
+    if(navigator.canShare&&navigator.canShare({files:[f]})){
+      await navigator.share({files:[f],title:st.name});
+      toast('已交给系统保存：选「保存到文件」可挑文件夹'+st.hint);$('#expSheet').classList.remove('show');
+    }else toast('此环境不支持分享保存');
+  }catch(e){if(!(e&&e.name==='AbortError'))toast('分享没完成：'+(e&&e.message||'已取消'))}
+}
+async function blobToB64(blob){return new Promise(res=>{try{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>res(null);r.readAsDataURL(blob)}catch(e){res(null)}})}
+function isTextBlob(b){return /^text\/|json|python|mpegurl|javascript|plain|csv/.test(b.type||'')}
+async function tryBridge(name,blob){
+  try{
+    if(window.YuzipiSave&&typeof window.YuzipiSave.save==='function'){
+      const data=isTextBlob(blob)?await blob.text():await blobToB64(blob);
+      const p=await window.YuzipiSave.save(name,blob.type||'application/octet-stream',data);
+      toast('已保存：'+((p&&String(p).replace(/^file:\/\//,''))||name));return 'saved';
+    }
+  }catch(e){if(e&&e.name==='AbortError')return 'cancelled'}
+  return null;
+}
+let expWait=null;
+async function saveBlob(name,blob,opts){
+  opts=opts||{};const hint=opts.hint||'';
+  const br=await tryBridge(name,blob);if(br)return br;
+  if(window.showSaveFilePicker){
+    try{
+      const h=await window.showSaveFilePicker({suggestedName:name,types:[{description:'导出文件',accept:{[blob.type||'application/octet-stream']:['.'+(name.split('.').pop()||'bin')]}}]});
+      const w=await h.createWritable();await w.write(blob);await w.close();
+      toast('已保存到所选文件夹：'+name+hint);return 'saved';
+    }catch(e){if(e&&e.name==='AbortError')return 'cancelled'}
+  }
+  /* 无保存框无桥（旧壳/WebView）：先让用户改文件名，再走导出面板 */
+  return await new Promise(res=>{
+    expWait={name,blob,isText:isTextBlob(blob),hint,res};
+    $('#expNmIn').value=name;
+    $('#expNameSheet').classList.add('show');
+    setTimeout(()=>{try{$('#expNmIn').focus()}catch(e){}},60);
+  });
+}
+$('#expNmOk').addEventListener('click',async()=>{
+  const st=expWait;expWait=null;$('#expNameSheet').classList.remove('show');
+  if(!st)return;
+  const nm=($('#expNmIn').value.trim()||st.name).replace(/[\\/:*?"<>|\r\n]+/g,'_').slice(0,80)||st.name;
+  if(window.showSaveFilePicker){
+    try{
+      const h=await window.showSaveFilePicker({suggestedName:nm,types:[{description:'导出文件',accept:{[st.blob.type||'application/octet-stream']:['.'+(nm.split('.').pop()||'bin')]}}]});
+      const w=await h.createWritable();await w.write(st.blob);await w.close();
+      toast('已保存到所选文件夹：'+nm+st.hint);st.res('saved');return;
+    }catch(e){if(e&&e.name==='AbortError'){st.res('cancelled');return}}
+  }
+  expSheetOpen({name:nm,blob:st.blob,isText:st.isText,hint:st.hint});st.res('sheet');
+});
+async function saveAs(name,text,mime,opts){return saveBlob(name,new Blob([text],{type:mime}),opts)}
+function applyTheme(){
+  var c=LS.get('theme','auto');
+  var light=c==='light'||(c==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);
+  document.documentElement.dataset.th=light?'light':'dark';
+  var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',light?'#eef5fb':'#121212');
+  UVC_MUT=light?'#51637a':'#a8a8a8';
+  try{if(typeof drawUrlCvs==='function')drawUrlCvs()}catch(e){}
+}
+function updThBtns(){
+  var c=LS.get('theme','auto');
+  document.querySelectorAll('[data-thset]').forEach(function(b){
+    var on=b.dataset.thset===c;
+    b.style.background=on?'var(--pri)':'';b.style.color=on?'#fff':'';b.style.borderColor=on?'var(--pri2)':'';
+  });
+}
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-thset]');
+  if(t){LS.set('theme',t.dataset.thset);applyTheme();updThBtns();toast(t.dataset.thset==='auto'?'外观：跟随系统':t.dataset.thset==='light'?'外观：天蓝浅色':'外观：深色')}
+});
+applyTheme();try{updThBtns()}catch(e){}
+try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',function(){if(LS.get('theme','auto')==='auto')applyTheme()})}catch(e){}
+document.addEventListener('click',async e=>{
+  const sh=$('#expSheet');if(!sh||!sh.classList.contains('show'))return;
+  if(e.target.id==='expDlBtn'&&expPend){
+    triggerDownload(expPend.name,expPend.blob);
+    toast('已触发下载：'+expPend.name+expPend.hint+'；去系统「下载 / Download」或通知栏找，没收到就点「分享保存」');
+    $('#expSheet').classList.remove('show');
+  }else if(e.target.id==='expShareBtn'){await expShare()}
+  else if(e.target.id==='expCopyBtn'&&expPend){
+    try{const t=await expPend.blob.text();copyText(t);toast('已复制全文，去文件管理器粘贴保存为 '+expPend.name)}catch(e2){toast('复制失败')}
+    $('#expSheet').classList.remove('show');
+  }
+});
 </script>
 <script>
 /* ================= 直播源管线 ================= */
@@ -1612,8 +1702,7 @@ $('#btnLiveM3u').addEventListener('click',()=>{
   if(!rows.length){toast('先勾选要导出的源（点分组里的「选择最优」一键勾选）');return}
   let out='#EXTM3U\n';
   for(const r of rows)out+=`#EXTINF:-1 tvg-name="${r.c.n.replace(/"/g,'')}" group-title="${r.c.g}",${r.c.n}\n${r.s.u}\n`;
-  saveAs(`鼬子皮直播择优_${dd()}.m3u`,out,'audio/x-mpegurl');
-  toast(`已导出 ${new Set(rows.map(r=>r.c.n)).size} 个频道 / ${rows.length} 条源`+'（720P+）');
+  saveAs(`鼬子皮直播择优_${dd()}.m3u`,out,'audio/x-mpegurl',{hint:` · ${new Set(rows.map(r=>r.c.n)).size} 频道 / ${rows.length} 源（720P+）`});
 });
 /* ================= 任务面板 / 历史 / 择优 / 防识屏 ================= */
 function topCount(){return items.filter(i=>!i.pid&&i.s!=='bad').length}
@@ -1713,6 +1802,7 @@ function uCmp(u){
   if(s.length>=u.length)s=host+'/…'+tail;
   return s;
 }
+var UVC_MUT=null;
 function drawUrlCvs(){
   document.querySelectorAll('canvas.uvc').forEach(cv=>{
     const u=cv.dataset.u||'';
@@ -1728,7 +1818,7 @@ function drawUrlCvs(){
     }
     const w=maxW,h=16;
     cv.width=w*dpr;cv.height=h*dpr;cv.style.width=w+'px';cv.style.height=h+'px';
-    ctx.scale(dpr,dpr);ctx.font=fs+'px ui-monospace,monospace';ctx.fillStyle='#a8a8a8';ctx.textBaseline='middle';ctx.textAlign='center';
+    ctx.scale(dpr,dpr);ctx.font=fs+'px ui-monospace,monospace';ctx.fillStyle=(typeof UVC_MUT!=='undefined'&&UVC_MUT)?UVC_MUT:'#a8a8a8';ctx.textBaseline='middle';ctx.textAlign='center';
     ctx.fillText(txt,w/2,h/2+1);
   });
 }
@@ -1836,9 +1926,9 @@ async function dlCfg(){
   const txt=JSON.stringify({urls},null,2);
   const name='鼬子皮接口配置_'+dd()+'.json';
   if(window.showSaveFilePicker){
-    try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:'TVBox 配置',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(txt);await w.close();toast('配置已保存到所选文件夹');return}catch(e){}
+    try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:'TVBox 配置',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(txt);await w.close();toast('已保存到所选文件夹：'+name);return}catch(e){if(e&&e.name==='AbortError')return}
   }
-  saveAs(name,txt,'application/json');toast('已开始下载：'+name);
+  await saveAs(name,txt,'application/json',{hint:' · TVBox 配置'});
 }
 $('#btnDlCfg').addEventListener('click',dlCfg);
 $$('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s)s.classList.remove('show')}));
@@ -1985,34 +2075,11 @@ document.addEventListener('click',e=>{
 $('#btnPyMine').addEventListener('click',pyMine);
 /* ---- py 源下载 / 勾选导出（py 格式：单条 .py，多条 zip 内全独立 .py） ---- */
 function pySafeName(n){return (n||'py源').replace(/[\\/:*?"<>|\r\n]+/g,'_').replace(/^\.+|\.+$/g,'').slice(0,40)||'py源'}
-async function saveBlob(name,blob){
-  try{
-  if(window.YuzipiSave&&window.YuzipiSave.save){
-    try{
-      const b64=await new Promise(function(res){try{const fr=new FileReader();fr.onload=function(){res(String(fr.result).split(',')[1]||'')};fr.onerror=function(){res(null)};fr.readAsDataURL(blob)}catch(_){res(null)}});
-      if(b64){
-        const ok=await new Promise(function(res){window.yuzipiSaveDone=res;try{window.YuzipiSave.save(name,blob.type||'application/octet-stream',b64)}catch(e){res(null)}});
-        if(ok===true)return true;
-        if(ok===false)return false;
-      }
-    }catch(e){}
-  }
-    if(window.showSaveFilePicker){
-      const h=await window.showSaveFilePicker({suggestedName:name});
-      const w=await h.createWritable();await w.write(blob);await w.close();return true;
-    }
-  }catch(e){if(e&&e.name==='AbortError')return false}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.style.display='none';
-  document.body.appendChild(a);a.click();
-  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);
-  return true;
-}
 function pyFind(u){return PY_BAKED.find(x=>x.u===u)||LS.get('pyItems',[]).find(x=>x.u===u)}
 async function pyDl(u){
   const x=pyFind(u);
   if(!x||!x.code){toast('这条没有内置源码，用复制拿地址');return}
-  const ok=await saveBlob(pySafeName(x.n)+'.py',new Blob([x.code],{type:'text/x-python'}));
-  if(ok)toast('已保存 '+pySafeName(x.n)+'.py');
+  await saveBlob(pySafeName(x.n)+'.py',new Blob([x.code],{type:'text/x-python'}),{hint:' · py 插件'});
 }
 function zipMake(files){
   const t=[];for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[i]=c>>>0}
@@ -2043,7 +2110,8 @@ function zipMake(files){
 }
 $('#btnPyAll').addEventListener('click',()=>{
   const arr=pyItems();const cur=LS.get('pySel',{});const allSel=arr.every(x=>cur[x.u]!==false);
-  const m={};if(!allSel)for(const x of arr)m[x.u]=false;
+  /* 全选态 → 存全 false 变全不选；非全选态 → 清空标记恢复默认全选 */
+  const m={};if(allSel)for(const x of arr)m[x.u]=false;
   LS.set('pySel',m);renderPy();toast(allSel?'已全不选':'已全选');
 });
 $('#btnPyExport').addEventListener('click',async()=>{
@@ -2052,14 +2120,13 @@ $('#btnPyExport').addEventListener('click',async()=>{
   const coded=arr.filter(x=>x.code);const skip=arr.length-coded.length;
   if(!coded.length){toast('勾选的源没有内置源码，用复制拿地址');return}
   if(coded.length===1){
-    const x=coded[0];const ok=await saveBlob(pySafeName(x.n)+'.py',new Blob([x.code],{type:'text/x-python'}));
-    if(ok)toast(`已导出 ${pySafeName(x.n)}.py${skip?` · 跳过 ${skip} 条无源码`:''}`);
+    const x=coded[0];
+    await saveBlob(pySafeName(x.n)+'.py',new Blob([x.code],{type:'text/x-python'}),{hint:skip?` · 跳过 ${skip} 条无源码`:''});
     return;
   }
   const seen={};
   const files=coded.map(x=>{let nm=pySafeName(x.n);if(seen[nm])nm=nm+'('+(++seen[nm])+')';else seen[nm]=1;return{name:nm+'.py',text:x.code}});
-  const ok=await saveBlob(`py源_${coded.length}个.zip`,zipMake(files));
-  if(ok)toast(`已导出 zip：${coded.length} 个 .py${skip?` · 跳过 ${skip} 条无源码`:''}`);
+  await saveBlob(`py源_${coded.length}个.zip`,zipMake(files),{hint:` · ${coded.length} 个 .py${skip?` · 跳过 ${skip} 条无源码`:''}`});
 });
 document.addEventListener('click',e=>{
   const sb=e.target.closest('[data-pysel]');
@@ -2073,4 +2140,4 @@ renderPy();
 </body>
 </html>
 
-<!--yznav-ver:0502-->
+<!--yznav-ver:0506-->
