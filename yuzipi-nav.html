@@ -1241,7 +1241,8 @@ async function tryBridge(name,blob){
       p=(p==null)?'':String(p).replace(/^file:\/\//,'');
       if(p==='cancelled')return 'cancelled';
       if(p){toast('已保存：'+p);return 'saved'}
-      return hasST?'cancelled':'saved';
+      if(hasST){toast('保存未完成：系统目录框没有返回结果，请重试或长按按钮看日志');return 'failed'}
+      return 'saved';
     }
   }catch(e){
     if(e&&e.name==='AbortError')return 'cancelled';
@@ -2250,4 +2251,4 @@ renderPy();
 </body>
 </html>
 
-<!--yznav-ver:0515-->
+<!--yznav-ver:0516-->
