@@ -1268,7 +1268,8 @@ $('#expNmOk').addEventListener('click',async()=>{
       const h=await window.showSaveFilePicker({suggestedName:nm,types:[{description:'导出文件',accept:{[st.blob.type||'application/octet-stream']:['.'+(nm.split('.').pop()||'bin')]}}]});
       const w=await h.createWritable();await w.write(st.blob);await w.close();
       toast('已保存到所选文件夹：'+nm+st.hint);st.res('saved');return;
-    }catch(e){if(e&&e.name==='AbortError'){st.res('cancelled');return}}
+    }catch(e){if(e&&e.name==='AbortError'){st.res('cancelled');return}
+      toast('保存出错：'+((e&&e.message)||e));st.res('failed')}
   }
   expSheetOpen({name:nm,blob:st.blob,isText:st.isText,hint:st.hint});st.res('sheet');
 });
@@ -1959,9 +1960,6 @@ async function dlCfg(){
     const txt=JSON.stringify({urls},null,2);
     const name='鼬子皮接口配置_'+(typeof dd==='function'?dd():new Date().toISOString().slice(0,10))+'.json';
     toast('①进入下载配置,共'+urls.length+'条');
-    if(window.showSaveFilePicker){
-      try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:'TVBox 配置',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(txt);await w.close();toast('已保存到所选文件夹：'+name);return}catch(e){if(e&&e.name==='AbortError')return}
-    }
     toast('②调保存桥');
     await saveBlob(name,new Blob([txt],{type:'application/json'}),{hint:' · TVBox 配置'});
   }catch(e){toast('下载配置出错：'+((e&&e.message)||e))}
@@ -2176,4 +2174,4 @@ renderPy();
 </body>
 </html>
 
-<!--yznav-ver:0509-->
+<!--yznav-ver:0510-->
