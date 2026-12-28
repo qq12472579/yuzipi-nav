@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script>var PAGE_VER="0539";</script>
+<script>var PAGE_VER="0540";</script>
 <meta name="theme-color" content="#121212">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -910,8 +910,8 @@ function cardHTML(i,depth=0){
   const scls=stCls(i.s);const st=ST_LABEL[scls]||'';
   const tags=[];
   tags.push(i.m>0?`<span class="tag ${i.s==='v'?'lnv':'lnm'}">多仓</span>`:`<span class="tag ${i.s==='v'?'lnv':'ln1'}">单线路</span>`);
-  if(isNewId(i.id))tags.push('<span class="tag ln1">新</span>');
   const tg=speedTier(i);if(tg)tags.push(`<span class="tag ${tg==='快'?'lnv':(tg==='中'?'lnm':'ln1')}">${tg}</span>`);/* 0539：快/中/慢按延迟分档徽标，主卡子仓卡同款 */
+  if(isNewId(i.id))tags.push('<span class="tag ln1">新</span>');/* 0540：「新」徽标移到快/中/慢之后 */
   const met=[];
   if(typeof i.ms==='number')met.push(`⏱ <b>${i.ms}</b>ms`);
   if(i.m){const vk=items.filter(o=>o.pid===i.id&&(o.s==='v'||o.s==='cors')).length;met.push(`📦 <b>${i.m}</b> 子仓${vk?` <span class="okc">✓ ${vk} 可用</span>`:''}`)}
@@ -949,8 +949,8 @@ function render(){
 
   const all=items.filter(i=>{try{return matchIt(i)&&!i.pid&&i.s!=='bad'}catch(e){return false}});
   const ord=i=>(i.s==='v'||i.s==='cors')?0:1;
-  const nwK=i=>isNewId(i.id)?0:1;
   const msK=i=>i.ms==null?9e5:i.ms,alK=i=>typeof i.alive==='number'?i.alive:1;/* 0527：未测过存活率的线路不降权 */
+  const nwK=i=>isNewId(i.id)?0:1;
   all.sort((a,b)=>ord(a)-ord(b)||(fSort==='ms'?0:nwK(a)-nwK(b))||msK(a)-msK(b)||((a.ts||0)-(b.ts||0)));/* 0539：默认/按延迟均按延迟升序（无延迟排后），默认档新条目优先 */
   const cards=all.map(cardHTML);/* 0539：组头删除，卡片按延迟直接排 */
   if(cards.length)chunkFill($('#grid'),cards);else $('#grid').innerHTML=`<div class="empty">${items.length?'当前筛选下没有接口':'暂无接口'}</div>`;
@@ -2399,4 +2399,4 @@ try{document.addEventListener('click',e=>{
 </script>
 </body>
 </html>
-<!--yznav-ver:0539-->
+<!--yznav-ver:0540-->
