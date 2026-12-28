@@ -692,8 +692,8 @@ function classify(d){
   const sites=Array.isArray(d.sites)?d.sites:[],urls=Array.isArray(d.urls)?d.urls:(Array.isArray(d.storeHouse)?d.storeHouse:[]);
   const lives=Array.isArray(d.lives)?d.lives:[];
   const items=Array.isArray(d.items)?d.items:(Array.isArray(d.list)?d.list:[]);
-  let py=0;for(const s of sites){const api=String(s.api||s.url||'');if(/\.py($|\?)/.test(api)||/drpy|hipy/i.test(api))py++}
-  if(sites.length)return{type:'single',c:sites.length,py,lives:lives.length};
+  let py=0;const apis=[];for(const s of sites){const api=String(s.api||s.url||'');if(/\.py($|\?)/.test(api)||/drpy|hipy/i.test(api))py++;else if(/^https?:\/\/.{6,}/.test(api))apis.push(api)}
+  if(sites.length)return{type:'single',c:sites.length,py,lives:lives.length,apis:apis.slice(0,10)};/* 0527：http(s) 直链站点 api 留作抽样验站 */
   if(urls.length)return{type:'multi',m:urls.length};
   if(items.length)return{type:'list',c:items.length};
   if(lives.length)return{type:'live',c:lives.length};
@@ -867,6 +867,7 @@ function matchIt(i){
   if(fQ){const q=fQ.toLowerCase();if(!(i.n+' '+i.u+' '+(i.note||'')+' '+(i.enc||'')).toLowerCase().includes(q))return false}
   return true;
 }
+function fmtSp(v){if(!(v>0)||v>100)return '';return v>=1?`<b>${v>=10?v.toFixed(0):v.toFixed(1)}</b>MB/s`:`<b>${Math.round(v*1024)}</b>KB/s`}/* 0527：速度显示规范化 */
 /* 速度分级：快/中/慢（延迟+速度阈值） */
 function speedTier(i){
   if(i.s!=='v')return '';
@@ -890,14 +891,14 @@ function cardHTML(i,depth=0){
   if(tier)tags.push(`<span class="tag spd ${SP_CLS[tier]||''}">${tier}</span>`);
   const met=[];
   if(typeof i.ms==='number')met.push(`⏱ <b>${i.ms}</b>ms`);
-  if(typeof i.sp==='number')met.push(`⚡ <b>${i.sp.toFixed(2)}</b>MB/s`);
+  if(typeof i.sp==='number'&&i.sp>0&&i.sp<=100)met.push(`⚡ ${fmtSp(i.sp)}`);
   if(i.m){const vk=items.filter(o=>o.pid===i.id&&(o.s==='v'||o.s==='cors')).length;met.push(`📦 <b>${i.m}</b> 子仓${vk?` <span class="okc">✓ ${vk} 可用</span>`:''}`)}
-  else if(i.c)met.push(`📦 <b>${i.c}</b> 站点`);
+  else if(i.c)met.push(`📦 <b>${i.c}</b> 站点${typeof i.alive==='number'?` · 存活 <b>${Math.round(i.alive*100)}%</b>`:''}`);
   const meta4=i.ts?` · 验于 ${fmtT(i.ts)}`:'';
   const kids=(i.exp&&i.m>0)?items.filter(o=>o.pid===i.id):[];
   const kidHtml=(i.exp&&i.m>0)?`<div class="kids">${kids.length?kids.map(k=>cardHTML(k,depth+1)).join(''):'<div class="empty">子仓加载中…</div>'}</div>`:'';
   return `<div class="card st-${scls} d${Math.min(depth,3)}" data-id="${i.id}">
-    <div class="top"><span class="nm">${esc(i.n)}</span>${tags.join('')}${st?`<span class="st ${scls}" data-st="${i.id}">${st}</span>`:''}<button class="btn cp mini" data-cp="${i.id}">复制</button></div>
+    <div class="top"><span class="nm">${esc(i.n)}</span>${tags.join('')}${st?`<span class="st ${scls}" data-st="${i.id}">${st}</span>`:''}<button class="btn cp mini" data-cp="${i.id}">复制</button><button class="btn cp mini" data-ls="${i.id}">▶ 壳</button></div>
     <div class="url uvc-wrap" data-urow="${i.id}"><canvas class="uvc" data-u="${esc(i.u)}"></canvas></div>
     ${(met.length||i.note)?`<div class="mrow">${met.join('')}${i.note?`<span class="mn">${esc(i.note)}</span>`:''}${meta4}</div>`:''}
     ${i.m>0?`<div class="acts"><button class="btn" data-agg1="${i.id}">${i.exp?'⊖ 收起子仓':'⊕ 展开子仓'}</button></div>`:''}</div>${kidHtml}`;
@@ -927,8 +928,8 @@ function render(){
   const all=items.filter(i=>{try{return matchIt(i)&&!i.pid&&i.s!=='bad'}catch(e){return false}});
   const ord=i=>(i.s==='v'||i.s==='cors')?0:1;
   const nwK=i=>isNewId(i.id)?0:1;
-  const msK=i=>i.ms==null?9e5:i.ms,spK=i=>i.sp==null?-1:i.sp;
-  all.sort((a,b)=>ord(a)-ord(b)||nwK(a)-nwK(b)||(fSort==='ms'?msK(a)-msK(b):fSort==='sp'?spK(b)-spK(a):0)||((a.ts||0)-(b.ts||0)));
+  const msK=i=>i.ms==null?9e5:i.ms,spK=i=>i.sp==null?-1:i.sp,alK=i=>typeof i.alive==='number'?i.alive:1;/* 0527：未测过存活率的线路不降权 */
+  all.sort((a,b)=>ord(a)-ord(b)||nwK(a)-nwK(b)||(fSort==='ms'?msK(a)-msK(b):fSort==='sp'?(alK(b)-alK(a)||spK(b)-spK(a)):0)||((a.ts||0)-(b.ts||0)));
   const cards=all.map(cardHTML);
   if(cards.length)chunkFill($('#grid'),cards);else $('#grid').innerHTML=`<div class="empty">${items.length?'当前筛选下没有接口':'暂无接口'}</div>`;
   /* chips */
@@ -976,7 +977,7 @@ async function copyText(t){
 let verifying=false;
 function progShow(id,on){const p=$(id);if(p)p.classList.toggle('on',!!on);const t=$('#progTask');if(t)t.classList.toggle('on',!!on);const b=$('#btnStop');if(b)b.style.display=on?'block':'none';if(on)STOP=false}
 function progSet(id,p){const e=$(id+' i');if(e)e.style.width=Math.round(p*100)+'%';const t=$('#progTask i');if(t)t.style.width=Math.round(p*100)+'%'}
-let STOP=false;
+let STOP=false;let RE_GEN=0;/* 0527：复测/后处理代次令牌，中止后旧 worker 不再碰进度行 */
 function progUpd(done,total,label,cur){
   const pct=Math.min(100,Math.round(done/Math.max(1,total)*100));
   const a=$('#progTxt');
@@ -1001,7 +1002,7 @@ async function deepVerify(it){
     if(/^HTTP [45]/.test(r.err||''))return{s:'bad',ms:null,sp:null,bs:'',note:(r.err||'')+' · 明确失效',c:0,m:0,py:0,h:''};
     const pre=/^https?:\/\/(gh-proxy\.com|gh-proxy\.org|ghfast\.top|99z\.top|proxy\.v2gh\.com|cdn\.jsdelivr\.net)\//.test(it.u||'');
     if(r.tbd)return{s:'u',ms:r.ms||null,sp:null,bs:'',note:(pre?'https 转发前缀直连受限':'https 白名单外直连受限')+' · 待验（浏览器不直连 https 防证书弹窗；内置实测数据兜底）',c:0,m:0,py:0,h:''};
-    return{s:'u',ms:r.ms||null,sp:null,bs:'',note:(pre?'转发前缀不可达':'源站超时')+' · 超时未判（复测 3 轮未通也不判失效）',c:0,m:0,py:0,h:''};
+    return{s:'u',ms:r.ms||null,sp:null,bs:'',note:(pre?'转发前缀不可达':'源站超时')+' · 超时未判（复测不判失效）',c:0,m:0,py:0,h:''};
   }
   const h=await sha256(r.buf);
   const dup=items.find(o=>o.id!==it.id&&o.h===h&&o.s==='v');
@@ -1026,8 +1027,8 @@ async function deepVerify(it){
   let ms=r.ms||null,sp=null,bs='';
   /* 0525：测速直接用配置下载本身计速（实测吞吐 MB/s），不再分片复测，拉不到就如实不显示，不误标「受限」 */
   const dt=(r.tot||0)-(r.ms||0);
-  if(dt>30&&r.bytes>=50*1024)sp=Math.round(r.bytes/(dt/1000)*100)/100;
-  const rv={s:'v',type:cls.type,c:cls.c||0,m:cls.m||0,py:cls.py||0,enc,note:certFix?'https 源已按 HTTP 直连实测可用':'',h,ts:Date.now(),ms,sp,bs};vCacheSet(it.u,rv);return rv;
+  if(dt>=100&&r.bytes>=50*1024){const mbps=r.bytes/1048576/(dt/1000);if(mbps>0&&mbps<=100)sp=Math.round(mbps*10)/10;/* 0527：真 MB/s；>100MB/s 或耗时不准一律不显示 */}
+  const rv={s:'v',type:cls.type,c:cls.c||0,m:cls.m||0,py:cls.py||0,enc,note:certFix?'https 源已按 HTTP 直连实测可用':'',h,ts:Date.now(),ms,sp,bs,apis:cls.apis||[]};vCacheSet(it.u,rv);return rv;
 }
 async function verifyAll(list){
   if(verifying){toast('验活进行中，请稍候');return}
@@ -1051,7 +1052,7 @@ async function verifyAll(list){
         const m2=MIRRORS(it.u).filter(u=>u!==it.u)[0];
         if(m2){const it2={...it,u:m2};const r2=await deepVerify(it2);if(r2.s==='v')r={...r2,note:'镜像复核通过：'+m2.replace(/^https?:\/\//,'').slice(0,40)+'…'}}
       }
-      it.s=r.s;it.c=r.c||0;if(r.s==='v'){it.c=r.c||it.c;it.m=r.m||it.m}it.py=r.py||0;it.ts=r.s==='v'?Date.now():it.ts;
+      it.s=r.s;it.c=r.c||0;if(r.s==='v'){it.c=r.c||it.c;it.m=r.m||it.m;if(Array.isArray(r.apis))it.apis=r.apis}it.py=r.py||0;it.ts=r.s==='v'?Date.now():it.ts;
       if(r.s==='v'){it.ms=(r.ms!=null?r.ms:it.ms);it.sp=(r.sp!=null?r.sp:null);it.bs=r.bs||''}
       else if(r.s==='bad'){it.ms=null;it.sp=null;it.bs=''}
       else if(r.ms!=null){it.ms=r.ms;it.sp=null;it.bs=''}
@@ -1067,33 +1068,69 @@ async function verifyAll(list){
   await Promise.all(Array.from({length:Math.min(VERIFY_CONCURRENCY,queue.length)},worker));
   /* 未判复测：超时未判项自动补测 3 轮（间隔 2 秒），任一次成功即判可用；仍超时保留「超时未判」，只有明确坏响应才判失效 */
   let reV=0,reBad=0;const reTotal=reQ.length;let uLeft=stat.u;
-  const reDl=Date.now()+180000;/* 0526：复测总时长上限 3 分钟，到时未完成的保留未判，不再无限等 */
   if(reTotal&&!STOP){
-    let pend=reQ;
-    for(let rd=1;rd<=3;rd++){
-      if(rd>1){if(!pend.length)break;if(Date.now()>reDl)break;await new Promise(rs=>setTimeout(rs,2000));}
+    /* 0527：复测只跑 1 轮（8 秒超时、并发、总上限 3 分钟 + 45 秒无进展强制收尾）；收尾时进度行必清、统计必落地，绝不与主流程完成并存 */
+    const reDl=Date.now()+180000;const reGen=++RE_GEN;let lastRe=Date.now();let reAb=false;
+    let pend=[...reQ];
+    const one=async()=>{
       const q=[...pend];pend=[];
       const rw=async()=>{
         while(q.length){
-          if(STOP||Date.now()>reDl)return;
+          if(STOP||RE_GEN!==reGen||Date.now()>reDl)return;
           const it=q.shift();let judged=false;
           try{
             let r=await deepVerify(it);
             if(r.s!=='v'){const m2=MIRRORS(it.u).filter(u=>u!==it.u)[0];if(m2){const it2={...it,u:m2};const r2=await deepVerify(it2);if(r2.s==='v')r={...r2,note:'镜像复核通过：'+m2.replace(/^https?:\/\//,'').slice(0,40)+'…'}}}
-            if(r.s==='v'){judged=true;reV++;it.s='v';it.c=r.c||it.c;it.m=r.m||it.m;it.py=r.py||0;it.ts=Date.now();if(r.ms!=null)it.ms=r.ms;if(r.sp!=null)it.sp=r.sp;if(r.bs)it.bs=r.bs;if(r.h)it.h=r.h;if(r.note)it.note=r.note;it.enc=r.enc||it.enc||''}
+            if(r.s==='v'){judged=true;reV++;it.s='v';it.c=r.c||it.c;it.m=r.m||it.m;it.py=r.py||0;it.ts=Date.now();if(r.ms!=null)it.ms=r.ms;if(r.sp!=null)it.sp=r.sp;if(r.bs)it.bs=r.bs;if(r.h)it.h=r.h;if(r.note)it.note=r.note;it.enc=r.enc||it.enc||'';if(Array.isArray(r.apis))it.apis=r.apis}
             else if(r.s==='bad'){judged=true;reBad++;it.s='bad';it.ms=null;it.sp=null;it.bs='';if(r.note)it.note=r.note}
           }catch(e){}
           if(!judged)pend.push(it);
-          progUpd(reTotal-pend.length,reTotal,'复测中（第 '+rd+' 轮）',it.u);progSet('#prog',Math.min(1,(reTotal-pend.length)/Math.max(1,reTotal)));
-          render();
+          if(RE_GEN===reGen){lastRe=Date.now();progUpd(reTotal-pend.length,reTotal,'复测中',it.u);progSet('#prog',Math.min(1,(reTotal-pend.length)/Math.max(1,reTotal)));render()}
         }
       };
       await Promise.all(Array.from({length:Math.min(VERIFY_CONCURRENCY,q.length)},rw));
-      if(STOP||Date.now()>reDl)break;
-    }
-    const cut=STOP?'已手动停止':(Date.now()>reDl?'复测限时 3 分钟已到':'复测 3 轮未通');
+    };
+    const reWd=new Promise(rs=>{const iv=setInterval(()=>{if(Date.now()-lastRe>45000||Date.now()>reDl){clearInterval(iv);rs()}},2000)});
+    await Promise.race([one(),reWd.then(()=>{reAb=true;RE_GEN++})]);
+    if(reAb)RE_GEN++;
+    const cut=STOP?'已手动停止':(reAb?'复测超时中止':'复测 1 轮未通过');
     for(const it of pend){it.s='u';it.ms=null;it.sp=null;it.bs='';const pre=/^https?:\/\/(gh-proxy\.com|gh-proxy\.org|ghfast\.top|99z\.top|proxy\.v2gh\.com|cdn\.jsdelivr\.net)\//.test(it.u||'');it.note=(pre?'转发前缀不可达':'源站超时')+' · '+cut+'，保留未判不判失效'}
     uLeft=statusCount().u;stat.v+=reV;stat.bad+=reBad;
+  }
+  /* 0527：后处理——可用线路抽样验站（存活率）+ 原生桥测速（检测到桥才测），总上限 2 分钟 + 45 秒无进展强制收尾 */
+  const hasBridge=(()=>{try{return !!(window.Yuzipi&&typeof window.Yuzipi.speedTest==='function'&&typeof window.Yuzipi.speedResult==='function')}catch(e){return false}})();
+  const vv=items.filter(i=>!i.pid&&(i.s==='v'||i.s==='cors'));
+  const tasks=[];
+  for(const it of vv){
+    if(Array.isArray(it.apis)&&it.apis.length>=3&&typeof it.alive!=='number')tasks.push({it,kind:'a'});
+    if(hasBridge&&typeof it.sp!=='number')tasks.push({it,kind:'s'});
+  }
+  if(tasks.length&&!STOP){
+    const phDl=Date.now()+120000;const phGen=++RE_GEN;let lastPh=Date.now();let phDone=0;const phTotal=tasks.length;let phAb=false;
+    const pingUrl=(u,tm)=>{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),tm);try{return fetch(u,{mode:'no-cors',cache:'no-store',signal:ctl.signal}).then(()=>true).catch(()=>false).finally(()=>clearTimeout(t))}catch(e){clearTimeout(t);return Promise.resolve(false)}};
+    const doT=async tk=>{
+      const it=tk.it;
+      if(tk.kind==='a'){
+        const apis=it.apis;const n=Math.min(8,Math.max(5,apis.length));const pick=apis.slice(0,3);
+        let g=0;while(pick.length<n&&g<60){g++;const c=apis[Math.floor(Math.random()*apis.length)];if(!pick.includes(c))pick.push(c)}
+        const rs=await Promise.all(pick.map(u=>pingUrl(u,5000)));
+        const ok=rs.filter(Boolean).length;
+        it.alive=ok/pick.length;it.aliveTs=Date.now();
+        if(it.alive<0.3)it.note='站多死多（抽样存活 '+Math.round(it.alive*100)+'%）'+(it.note&&!it.note.includes('站多死多')?' · '+it.note:'');
+      }else{
+        try{
+          const tkn=window.Yuzipi.speedTest(it.u,8000);if(tkn){
+          const res=await new Promise(res=>{const t0=Date.now();const iv=setInterval(()=>{let r='';try{r=window.Yuzipi.speedResult(tkn)||''}catch(e){r=''}if(r.length){clearInterval(iv);res(r);return}if(Date.now()-t0>9000){clearInterval(iv);res('')}},250)});
+          const m=String(res).match(/^(\d+),(\d+)$/);
+          if(m&&+m[2]>=200&&+m[1]>=51200){const mbps=+m[1]/1048576/(+m[2]/1000);if(mbps>0&&mbps<=100){it.sp=Math.round(mbps*10)/10;it.bs=''}}}
+        }catch(e){}
+      }
+    };
+    const pw=async()=>{while(tasks.length){if(STOP||RE_GEN!==phGen||Date.now()>phDl)return;const t=tasks.shift();try{await doT(t)}catch(e){}phDone++;lastPh=Date.now();progUpd(phDone,phTotal,'验站/测速 '+phDone+'/'+phTotal,t.it.u);progSet('#prog',phDone/phTotal);render()}};
+    const phWd=new Promise(rs=>{const iv=setInterval(()=>{if(Date.now()-lastPh>45000||Date.now()>phDl){clearInterval(iv);rs()}},2000)});
+    await Promise.race([Promise.all(Array.from({length:Math.min(8,Math.max(1,phTotal))},pw)),phWd.then(()=>{phAb=true;RE_GEN++})]);
+    if(phAb)RE_GEN++;
+    saveItems();
   }
   progShow('#prog',false);verifying=false;
   LS.set('lastVerify',Date.now());
@@ -1950,6 +1987,16 @@ try{document.addEventListener('click',e=>{
   if(r){const s=snaps[+r.dataset.rs];if(!s)return;items=s.data.map(o=>({...o,exp:false}));saveItems();applyBaked();render();renderHist();toast('已恢复快照：'+s.total+' 条');return}
   const d=e.target.closest('[data-sd]');
   if(d){snaps.splice(+d.dataset.sd,1);LS.set('snaps',snaps);renderHist();toast('已删除快照')}
+  const l=e.target.closest('[data-ls]');
+  if(l){const it=items.find(o=>o.id===l.dataset.ls);if(!it||!/^https?:\/\//.test(it.u)){toast('这条没有有效地址，发不了');return}
+    const uri='tvbox://'+encodeURIComponent(stripPrefix(it.u));
+    try{
+      if(window.Yuzipi&&typeof window.Yuzipi.tryOpen==='function'){
+        if(window.Yuzipi.tryOpen(uri))toast('已发到壳，请回壳里选这条试播');else toast('没有 App 能接 tvbox:// 链接，请先安装 TVBox / 影视仓类壳');
+        return}
+      window.location.href=uri;
+      setTimeout(()=>{try{if(!document.hidden)toast('已尝试唤起，若无反应请安装 TVBox / 影视仓类壳')}catch(e){}},1200)
+    }catch(err){toast('唤起失败：'+((err&&err.message)||'未知错误'))}}
 });}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("document.addEventListener('click',e=>{\n  con".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 async function runAll(){
   if(mining||verifying||aggBusy){toast('任务进行中，请稍候');return}
@@ -2279,4 +2326,4 @@ try{document.addEventListener('click',e=>{
 </script>
 </body>
 </html>
-<!--yznav-ver:0526-->
+<!--yznav-ver:0527-->
