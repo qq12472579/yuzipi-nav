@@ -252,7 +252,7 @@ canvas.uvc{max-height:16px}
 
   <div class="search"><span><svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><line x1="15" y1="15" x2="20" y2="20"/></svg></span><input id="q" placeholder="搜索名称、域名、来源、备注"><span class="clr" id="clr" style="display:none">✕</span></div>
   <div class="bar">
-  <select id="sortSel" class="sortsel"><option value="">默认排序</option><option value="ms">⏱ 延迟优先</option><option value="sp">⚡ 速度优先</option></select>
+  <select id="sortSel" class="sortsel"><option value="">🚦 快中慢分组</option><option value="ms">⏱ 延迟优先</option><option value="sp">⚡ 速度优先</option></select>
   <button id="btnDlCfg" class="sortsel">⬇ 下载配置</button>
   <button id="btnZy" class="sortsel">⭐ 自用</button>
   </div>
@@ -945,7 +945,8 @@ function render(){
   const ord=i=>(i.s==='v'||i.s==='cors')?0:1;
   const nwK=i=>isNewId(i.id)?0:1;
   const msK=i=>i.ms==null?9e5:i.ms,spK=i=>i.sp==null?-1:i.sp,alK=i=>typeof i.alive==='number'?i.alive:1;/* 0527：未测过存活率的线路不降权 */
-  all.sort((a,b)=>ord(a)-ord(b)||((fSort!=='ms'&&fSort!=='sp')?nwK(a)-nwK(b):0)||(fSort==='ms'?msK(a)-msK(b):fSort==='sp'?(alK(b)-alK(a)||spK(b)-spK(a)):0)||((a.ts||0)-(b.ts||0)));/* 0528：延迟/速度排序不再让无数据的新线路置顶，实测出数据后自然落位 */
+  const tkR=i=>{if(i.s!=='v')return 3;const g=speedTier(i);return g==='快'?0:(g==='中'?1:(g==='慢'?2:3))};
+  all.sort((a,b)=>ord(a)-ord(b)||((fSort!=='ms'&&fSort!=='sp')?tkR(a)-tkR(b):0)||(fSort==='ms'?msK(a)-msK(b):fSort==='sp'?(alK(b)-alK(a)||spK(b)-spK(a)):(a.ms==null?1e9:a.ms)-(b.ms==null?1e9:b.ms))||((a.ts||0)-(b.ts||0)));/* 0537：默认快中慢分组（组内延迟升序），延迟/速度两档保留 */
   const cards=all.map(cardHTML);
   if(cards.length)chunkFill($('#grid'),cards);else $('#grid').innerHTML=`<div class="empty">${items.length?'当前筛选下没有接口':'暂无接口'}</div>`;
   /* chips */
