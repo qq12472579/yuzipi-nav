@@ -240,7 +240,7 @@ canvas.uvc{max-height:16px}
   </div>
   <div id="paneTask">
     <button class="bigbtn" id="btnRunAll">全网搜寻和验证</button>
-    <div class="help" id="taskStat">一键完成：挖源搜集 → 解码验证 → 子仓聚合 → 生成快照。20 路并发实测，超时的标「超时未判」绝不冒充可用。内置 2026-12-21 沙箱直连实测终判（可用状态离线可见）。</div>
+    <div class="help" id="taskStat">一键完成：挖源搜集 → 解码验证 → 子仓聚合 → 生成快照。20 路并发实测，超时的标「超时未判」绝不冒充可用。仓库清单每周自动搜新、死仓自动剔除。</div>
     <div class="prog" id="progTask"><i></i></div>
     <div class="help" id="progTxt" style="display:none"></div>
     <button class="btn danger" id="btnStop" style="display:none;width:100%">⏹ 停止本次扫描</button>
@@ -362,8 +362,8 @@ canvas.uvc{max-height:16px}
     <div class="ghadd"><input id="ghNew" placeholder="自定义加速前缀，如 https://your.proxy/"><button class="btn" id="ghAdd">添加</button></div>
     <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="ghReset">重置默认</button><button class="btn pri" id="ghOk">确定</button></div>
   </div>
-  <div class="field"><label>自动维护（0528：首次打开立即跑一轮，之后每 7 天一轮）</label>
-    <div class="ghsw"><input type="checkbox" id="amToggle" checked> <span>打开时自动维护：拉最新线路入清单，失效的自动剔除</span></div>
+  <div class="field"><label>自动维护（每周一轮：搜 GitHub 新接口仓库入库 → 动态清单拉线 → 验活剔除）</label>
+    <div class="ghsw"><input type="checkbox" id="amToggle" checked> <span>打开时自动维护：满 7 天自动搜仓拉线，失效的自动剔除</span></div>
     <div class="ghsw"><input type="checkbox" id="amKillManual"> <span>手加线路失效也自动剔除（默认只标注，可一键清除）</span></div>
     <div class="help" id="amInfo">上次自动维护：未跑过</div>
     <div style="display:flex;gap:8px;margin-top:6px"><button class="btn pri" id="amNow">⚡ 立即维护</button><button class="btn danger" id="amClearManual" style="display:none">🗑 清除失效手加线路</button></div>
@@ -511,6 +511,14 @@ const LIVE_SEEDS=[
 ];
 /* ---- 挖源页面 ---- */
 const MINE_PAGES=[
+/* 0528d 增补：实测存活新仓库 */
+['高天流云','https://gh-proxy.com/raw.githubusercontent.com/gaotianliuyun/gao/master/README.md'],
+['2hacc','https://gh-proxy.com/raw.githubusercontent.com/2hacc/TVBox/main/README.md'],
+['maoystv','https://gh-proxy.com/raw.githubusercontent.com/maoystv/api/main/README.md'],
+['PizazzGY','https://gh-proxy.com/raw.githubusercontent.com/PizazzGY/TVBox/main/README.md'],
+['摸鱼儿','http://我不是.摸鱼儿.com'],
+['王二小','http://tvbox.王二小放牛娃.top'],
+['潇洒','https://www.252035.xyz/p/jsm.json'],
 ['qist','https://gh-proxy.com/raw.githubusercontent.com/qist/tvbox/master/README.md'],
 ['一木','https://gh-proxy.com/raw.githubusercontent.com/xianyuyimu/TVBOX-/main/README.md'],
 ['youhunwl','https://gh-proxy.com/raw.githubusercontent.com/youhunwl/TVAPP/main/README.md'],
@@ -1152,7 +1160,11 @@ async function mine(silent){
   if(!silent)toast('开始挖源：抓取可信页面…');
   const found=new Map();
   let pn=0;
-  const PGS=[...MINE_PAGES.map(p=>Array.isArray(p)?{n:p[0],u:p[1]}:p),...LS.get('mySeeds',[]).map(s=>({n:'手加源地址',u:s.u}))];
+  /* 0528d：仓库清单动态化——内置 90 条只作首播种子，此后 LS.repoList 为准：活仓自动加、死仓自动剔，数量不设限 */
+  const repos=(()=>{let r=LS.get('repoList',null);if(!r||!Array.isArray(r)||!r.length){r=MINE_PAGES.map(p=>Array.isArray(p)?{n:p[0],u:p[1]}:p);LS.set('repoList',r)}return r})();
+  let repoAdd=0,repoCut=0,apiOk=false;
+  const pgTexts=[];
+  const PGS=[...repos.map(p=>({n:p.n,u:p.u})),...LS.get('mySeeds',[]).map(s=>({n:'手加源地址',u:s.u}))];
   let pgIdx=0;
   const pageWorker=async()=>{
     while(true){
@@ -1163,8 +1175,9 @@ async function mine(silent){
       progSet('#progTask',(idx+1)/PGS.length*0.3);
       let r=null;
       try{r=await fetchRaw(pg.u,6000)}catch(e){r={ok:false}}
+      const rep=repos.find(x=>x.u===pg.u);if(rep)rep._ok=!!r.ok;
       if(r.ok){
-        const text=TD.decode(r.buf);
+        const text=TD.decode(r.buf);pgTexts.push(text);
         let fs=[];
         try{fs=mineExtract(text,pg.n)||[]}catch(e){fs=[]}
         for(const f of fs){
@@ -1179,7 +1192,41 @@ async function mine(silent){
     }
   };
   await Promise.all(Array.from({length:Math.min(8,PGS.length)},pageWorker));
-  if(!silent)toast(`页面抓取完成，提取候选 ${found.size} 条，开始逐条验活…`);
+  /* 0528d：死仓剔除——本轮拉不到的记 1 次失败，连续 2 轮失败即从清单剔除 */
+  {
+    const fails=LS.get('repoFail',[]);
+    for(const rep of repos.slice()){
+      if(rep._ok===false){rep.fails=(rep.fails||0)+1;if(rep.fails>=2){repos.splice(repos.indexOf(rep),1);repoCut++;fails.push(rep.n)}}
+      else if(rep._ok===true){rep.fails=0}
+      delete rep._ok;
+    }
+    LS.set('repoFail',fails.slice(-200));
+  }
+  /* 0528d：每周搜仓——已抓页面里的 GitHub 仓库互引 + api.github.com 搜索（尽力而为），候选验「可达且真含接口」才入库 */
+  if(Date.now()-(LS.get('lastRepoDisc',0)||0)>=AM_IV){
+    try{
+      const cand=new Map();
+      const rx=/github\.com\/([A-Za-z0-9_.\-]+)\/([A-Za-z0-9_.\-]+)/g;
+      for(const pt of pgTexts){let m;while((m=rx.exec(pt))){if(/^(topics|features|about|orgs|apps|sponsors)$/.test(m[1]))continue;cand.set(m[1]+'/'+m[2].replace(/\.git$/,''),(cand.get(m[1]+'/'+m[2].replace(/\.git$/,''))||0)+1)}}
+      try{const sr=await fetchRaw('https://api.github.com/search/repositories?q=TVBox+%E6%8E%A5%E5%8F%A3&sort=updated&per_page=15',7000);if(sr.ok){const j=JSON.parse(TD.decode(sr.buf));for(const it of (j.items||[]))if(it&&it.full_name)cand.set(it.full_name,(cand.get(it.full_name)||0)+2);apiOk=true}}catch(e){}
+      const news=[...cand.keys()].filter(rn=>!repos.some(p=>p.u.indexOf('/'+rn+'/')>=0)&&!LS.get('repoFail',[]).includes(rn)).slice(0,8);
+      outer:
+      for(const rn of news){
+        for(const br of ['main','master']){
+          const tail='raw.githubusercontent.com/'+rn+'/'+br+'/README.md';
+          for(const px of ['https://gh-proxy.com/','https://gh-proxy.org/https://']){
+            let rr=null;try{rr=await fetchRaw(px+tail,6000)}catch(e){}
+            if(rr&&rr.ok){
+              const cnt=(TD.decode(rr.buf).match(/https?:\/\/[^\s'"<>]+\.(json|txt)/gi)||[]).length;
+              if(cnt>=2){repos.push({n:rn,u:'https://gh-proxy.com/'+tail});repoAdd++;break outer}
+            }
+          }
+        }
+      }
+    }catch(e){if(!silent)toast('搜仓异常：'+((e&&e.message)||e))}
+    LS.set('lastRepoDisc',Date.now());LS.set('repoList',repos);
+  }else LS.set('repoList',repos);
+  if(!silent)toast(`仓库拉取完成：清单 ${repos.length} 个（新增 ${repoAdd} · 剔除 ${repoCut}）${apiOk?'':' · GitHub 搜索不可达，走仓库互引'}，开始逐条验活…`);
   const cands=[...found.values()].sort((a,b)=>(testableU(a.u)?0:1)-(testableU(b.u)?0:1));/* 0525：App 可测候选优先，白名单外 https 排后 */
   let done=0,ok=0,pyTotal=0,dead=0;
   const queue=[...cands];
@@ -1204,8 +1251,9 @@ async function mine(silent){
   await Promise.all(Array.from({length:VERIFY_CONCURRENCY},worker));
   mining=false;progShow('#prog',false);
   LS.set('lastVerify',Date.now());
-  toast(`挖源完成：新发现可用 ${ok} 条（含 py 源 ${pyTotal}），无效剔除 ${dead} 条`);
+  toast(`本轮维护：新增仓库 ${repoAdd} · 剔除仓库 ${repoCut} · 新增线路 ${cands.length} · 存活 ${ok}`);
   fSrc='';render();
+  return {ok,dead,repoAdd,repoCut};
 }
 try{(()=>{const el=$('#btnMine');if(el)el.addEventListener('click',e=>{if(mining){STOP=true;toast('已请求停止，正在汇总结果…');return}mine(e)})})();}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("(()=>{const el=$('#btnMine');if(el)el.addEve".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 
@@ -1220,8 +1268,8 @@ function amRender(rec){
   if(amBusy)return;
   const bc=$('#bridgeChk');if(bc){const b=bridgeInfo();bc.innerHTML=`<b>原生桥自检</b> · speedTest 桥：${b.st?'✅ 已接通':'❌ 未接通（需装 0528 新 APK）'} · checkUpdate 桥：${b.ck?'✅ 已接通':'❌ 未接通'}`}
   const bar=$('#amBar'),info=$('#amInfo');
-  if(info)info.innerHTML=(rec&&rec.ts)?`上次自动维护：${fmtT(rec.ts)} · 拉入 ${rec.pullIn||0} · 剔除 ${rec.cut||0} · 可用 ${rec.alive||0}`+(rec.mn?` · 手加失效 ${rec.mn} 条待清`:''):'上次自动维护：未跑过';
-  if(bar){if(rec&&rec.ts){bar.style.display='block';bar.innerHTML=`🧹 自动维护：拉入 <b>${rec.pullIn||0}</b> · 剔除 <b>${rec.cut||0}</b> · 可用 <b>${rec.alive||0}</b> · ${fmtT(rec.ts)}`+(rec.mn?` · 手加失效 ${rec.mn} 条（设置页可一键清除）`:'')}else bar.style.display='none'}
+  if(info)info.innerHTML=(rec&&rec.ts)?`上次自动维护：${fmtT(rec.ts)} · 新增仓库 ${rec.repoAdd||0} · 剔除仓库 ${rec.repoCut||0} · 拉入 ${rec.pullIn||0} · 剔除 ${rec.cut||0} · 可用 ${rec.alive||0}`+(rec.mn?` · 手加失效 ${rec.mn} 条待清`:''):'上次自动维护：未跑过';
+  if(bar){if(rec&&rec.ts){bar.style.display='block';bar.innerHTML=`🧹 自动维护：新增仓库 <b>${rec.repoAdd||0}</b> · 剔除仓库 <b>${rec.repoCut||0}</b> · 拉入 <b>${rec.pullIn||0}</b> · 剔除 <b>${rec.cut||0}</b> · 可用 <b>${rec.alive||0}</b> · ${fmtT(rec.ts)}`+(rec.mn?` · 手加失效 ${rec.mn} 条（设置页可一键清除）`:'')}else bar.style.display='none'}
   const cb=$('#amClearManual');if(cb)cb.style.display=items.some(i=>!i.pid&&i.src==='manual'&&i.s==='bad')?'inline-block':'none';
 }
 async function autoMaint(mode){
@@ -1231,7 +1279,7 @@ async function autoMaint(mode){
   const bar=$('#amBar');if(bar){bar.style.display='block';bar.innerHTML='🔄 自动维护运行中：拉最新线路 → 验活 → 剔除失效…（可点 ⏹ 停止）'}
   try{
     const before=new Set(items.map(i=>i.id));
-    await mine(true);/* 挖源拉最新候选，验活通过的自动入清单（去重、不动手加） */
+    const ms=await mine(true);/* 0528d：每周搜仓动态清单拉线，验活通过自动入清单（去重、不动手加） */
     const pullIn=items.filter(i=>!i.pid&&!before.has(i.id)).length;
     const mid=new Set(items.map(i=>i.id));
     await verifyAll(items.filter(i=>!i.pid&&(i.s!=='v'||!i.ts||Date.now()-i.ts>216e5)));
@@ -1239,11 +1287,11 @@ async function autoMaint(mode){
     const cut=[...mid].filter(id=>!after.has(id)).length;
     const mn=items.filter(i=>!i.pid&&i.src==='manual'&&i.s==='bad').length;
     const alive=topOk();
-    const rec={ts:Date.now(),pullIn,cut,alive,mn};
+    const rec={ts:Date.now(),pullIn,cut,alive,mn,repoAdd:(ms&&ms.repoAdd)||0,repoCut:(ms&&ms.repoCut)||0,mineIn:(ms&&ms.ok)||0};
     LS.set('amLast',rec);LS.set('lastMaint',rec.ts);
     try{saveSnap('自动维护')}catch(e){}
     amRender(rec);render();
-    toast(`自动维护完成：拉入 ${pullIn} · 剔除 ${cut} · 可用 ${alive}`);
+    toast(`自动维护完成：新增仓库 ${rec.repoAdd} · 剔除仓库 ${rec.repoCut} · 拉入 ${pullIn} · 剔除 ${cut} · 可用 ${alive}`);
   }catch(e){
     const b2=$('#amBar');if(b2){b2.style.display='block';b2.innerHTML='⚠ 自动维护异常：'+esc((e&&e.message)||String(e))}
     toast('自动维护出错：'+((e&&e.message)||e));
