@@ -1136,7 +1136,7 @@ async function verifyAll(list){
 }
 try{(()=>{const el=$('#btnVerify');if(el)el.addEventListener('click',()=>{if(verifying){STOP=true;toast('已请求停止，正在汇总结果…');return}verifyAll()})})();}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("(()=>{const el=$('#btnVerify');if(el)el.addE".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 
-/* ================= 挖源（0534：删发壳跳转 + 说明文案，原生测速桥对接版） ================= */
+/* ================= 挖源（0535：维护冷却 6h + 首页维护小字，删跳壳） ================= */
 let mining=false;
 const URL_RE=/https?:\/\/[^\s"'`<>()\[\]\\]+/g;
 const BAD_RE=/\.(png|jpe?g|gif|svg|webp|ico|mp4|mkv|zip|apk|ipa|exe|dmg|css|pdf|mp3|avi|rmvb|torrent|so|deb|whl)([?#]|$)/i;
@@ -1275,7 +1275,7 @@ B.__jsBridge=1;W.Yuzipi=B})()}catch(_jsb){}
 /* ================= 0528 原生桥诊断 ================= */
 function bridgeInfo(){let st=false,ck=false;try{st=!!(window.Yuzipi&&typeof window.Yuzipi.speedTest==='function'&&typeof window.Yuzipi.speedResult==='function')}catch(e){st=false}try{ck=!!(window.Yuzipi&&typeof window.Yuzipi.checkUpdate==='function')}catch(e){ck=false}return{st,ck,js:!!(window.Yuzipi&&window.Yuzipi.__jsBridge)}}
 function spdWhy(i){const b=bridgeInfo();if(!b.st)return '桥未接通·需装新APK';if(!i.ts||Date.now()-i.ts>216e5)return '旧缓存·重跑验活即出';return '本轮未测出'}
-/* ================= 0528 自动维护：首次打开立即跑一轮，之后每 7 天一轮 ================= */
+/* ================= 0528 自动维护：成功满 7 天一轮；中断/失败 6 小时冷却（0535） ================= */
 const AM_IV=7*24*3600*1000;let amBusy=false;
 function amEnabled(){return LS.get('amEnabled',true)}
 function amKillManual(){return LS.get('amKillManual',false)}
@@ -1284,13 +1284,16 @@ function amRender(rec){
   const bc=$('#bridgeChk');if(bc){const b=bridgeInfo();bc.innerHTML=`<b>测速桥自检</b> · speedTest 桥：${b.st?(b.js?'✅ JS 桥·延迟模式（壳内置，http 站点测不了）':'✅ 原生桥·全速模式'):'❌ 未接通'} · checkUpdate 桥：${b.ck?'✅ 已接通':'❌ 未接通'}`}
   const bar=$('#amBar'),info=$('#amInfo');
   if(info)info.innerHTML=(rec&&rec.ts)?`上次自动维护：${fmtT(rec.ts)} · 新增仓库 ${rec.repoAdd||0} · 剔除仓库 ${rec.repoCut||0} · 拉入 ${rec.pullIn||0} · 剔除 ${rec.cut||0} · 可用 ${rec.alive||0}`+(rec.mn?` · 手加失效 ${rec.mn} 条待清`:''):'上次自动维护：未跑过';
-  if(bar){if(rec&&rec.ts){bar.style.display='block';bar.innerHTML=`🧹 自动维护：新增仓库 <b>${rec.repoAdd||0}</b> · 剔除仓库 <b>${rec.repoCut||0}</b> · 拉入 <b>${rec.pullIn||0}</b> · 剔除 <b>${rec.cut||0}</b> · 可用 <b>${rec.alive||0}</b> · ${fmtT(rec.ts)}`+(rec.mn?` · 手加失效 ${rec.mn} 条（设置页可一键清除）`:'')}else bar.style.display='none'}
+  if(bar){const _fd=t=>{const d=new Date(t);return `${d.getMonth()+1} 月 ${d.getDate()} 日`};/* 0535：首页常显小字 */
+    if(rec&&rec.ts){bar.style.display='block';bar.innerHTML=`🧹 上次维护：${_fd(rec.ts)} · 下次自动维护：${_fd(rec.ts+AM_IV)} · 拉入 ${rec.pullIn||0} · 剔除 ${rec.cut||0} · 可用 ${rec.alive||0}`+(rec.mn?` · 手加失效 ${rec.mn} 条（设置页可一键清除）`:'')}
+    else{bar.style.display='block';bar.innerHTML='🧹 上次维护：未维护 · 打开满 7 天自动维护一轮'}}
   const cb=$('#amClearManual');if(cb)cb.style.display=items.some(i=>!i.pid&&i.src==='manual'&&i.s==='bad')?'inline-block':'none';
 }
 async function autoMaint(mode){
   if(amBusy){if(mode==='manual')toast('自动维护进行中');return}
   if(mining||verifying||aggBusy||remoteBusy){if(mode==='manual')toast('有任务进行中，跑完再维护');return}
   amBusy=true;STOP=false;
+  if(mode==='auto'){try{LS.set('amTry',Date.now())}catch(e){}}/* 0535：尝试即记时，中断不重置冷却 */
   const bar=$('#amBar');if(bar){bar.style.display='block';bar.innerHTML='🔄 自动维护运行中：拉最新线路 → 验活 → 剔除失效…（可点 ⏹ 停止）'}
   try{
     const before=new Set(items.map(i=>i.id));
@@ -1316,8 +1319,9 @@ function amKick(){
   try{const bi=bridgeInfo(),bb=$('#bridgeBar');if(bb){if(!bi.st){bb.style.display='block';bb.innerHTML='⚠ 测速桥未接通，卡片会标「桥未接通」，重跑一轮验活即出'}else if(bi.js){bb.style.display='block';bb.innerHTML='ℹ JS 桥·延迟模式：https 配置可测延迟（⏱ 标注），http 站点因浏览器安全策略测不了，会留在待验'}else bb.style.display='none'}}catch(e){}
   try{amRender(LS.get('amLast',null))}catch(e){}
   if(!amEnabled())return;
-  const last=LS.get('lastMaint',0);
-  if(!last||Date.now()-last>=AM_IV){setTimeout(function(){try{autoMaint('auto')}catch(e){yzlog('自动维护启动失败:'+((e&&e.message)||e))}},1500)}
+  const now=Date.now(),last=LS.get('lastMaint',0),amTry=LS.get('amTry',0);
+  const due=!last||now-last>=AM_IV,cool=amTry&&now-amTry<6*3600*1000;/* 0535：失败/中断也有 6 小时冷却，不再每次打开重扫 */
+  if(due&&!cool){setTimeout(function(){try{autoMaint('auto')}catch(e){yzlog('自动维护启动失败:'+((e&&e.message)||e))}},1500)}
 }
 try{$('#amToggle').addEventListener('change',e=>{LS.set('amEnabled',e.target.checked);toast(e.target.checked?'自动维护已开启：满 7 天未维护，打开就自动跑':'自动维护已关闭')});}catch(_be){try{yzlog('绑定失败:amToggle ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 try{$('#amKillManual').addEventListener('change',e=>{LS.set('amKillManual',e.target.checked);toast(e.target.checked?'手加线路失效也将自动剔除':'手加线路失效只标注，不自动删')});}catch(_be){try{yzlog('绑定失败:amKillManual ::'+((_be&&_be.message)||_be))}catch(_e2){}}
