@@ -723,7 +723,7 @@ const GH_DEF=['https://gh-proxy.com/','https://gh-proxy.org/','https://ghfast.to
 const DEAD_MIRRORS=/^(github\.moeyy\.xyz|ghproxy\.link|gh\.llkk\.cc|gh-proxy\.net|gh-proxy\.y152\.top)$/;/* 0534：黑名单缩容——ghfast/99z/v2gh 恢复为默认源后不再拦截 */
 let GH_LIST=LS.get('ghList',GH_DEF.slice()),GH_CUR=LS.get('ghCur',GH_LIST[0]),GH_ACCEL=LS.get('ghAccel',true);
 if(!GH_LIST.length)GH_LIST=GH_DEF.slice();
-try{const _old2=['https://gh-proxy.com/','https://gh-proxy.org/'];if(GH_LIST.length===2&&GH_LIST.join('|')===_old2.join('|')){GH_LIST=GH_DEF.slice();GH_CUR=GH_DEF[0];LS.set('ghList',GH_LIST);LS.set('ghCur',GH_CUR)}}catch(_ghm){}/* 0534：旧默认两条自动升级为五条 */
+try{/* 0536：当前列表是默认源子集时补齐缺省条目（不看顺序），自定义源不动 */const _sub=GH_LIST.every(u=>GH_DEF.includes(u));if(_sub){let _ch=false;for(const _u of GH_DEF){if(!GH_LIST.includes(_u)){GH_LIST.push(_u);_ch=true}}if(_ch)LS.set('ghList',GH_LIST)}}catch(_ghm){}
 if(!GH_LIST.includes(GH_CUR))GH_CUR=GH_LIST[0];
 const MIRRORS=u=>{
   const list=[u];
@@ -1136,7 +1136,7 @@ async function verifyAll(list){
 }
 try{(()=>{const el=$('#btnVerify');if(el)el.addEventListener('click',()=>{if(verifying){STOP=true;toast('已请求停止，正在汇总结果…');return}verifyAll()})})();}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("(()=>{const el=$('#btnVerify');if(el)el.addE".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 
-/* ================= 挖源（0535：维护冷却 6h + 首页维护小字，删跳壳） ================= */
+/* ================= 挖源（0536：加速源缺省补齐不看顺序） ================= */
 let mining=false;
 const URL_RE=/https?:\/\/[^\s"'`<>()\[\]\\]+/g;
 const BAD_RE=/\.(png|jpe?g|gif|svg|webp|ico|mp4|mkv|zip|apk|ipa|exe|dmg|css|pdf|mp3|avi|rmvb|torrent|so|deb|whl)([?#]|$)/i;
