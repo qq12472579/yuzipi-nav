@@ -896,7 +896,6 @@ function speedTier(i){
   if((ms!=null&&ms>1000)||(sp!=null&&sp<0.3))return '慢';
   return '中';
 }
-const SP_CLS={'快':'sp-f','中':'sp-m','慢':'sp-s'};
 function newMap(){try{const m=LS.get('newIds',{});const cut=Date.now()-864e5;let ch=false;for(const k in m)if(m[k]<cut){delete m[k];ch=true}if(ch)LS.set('newIds',m);return m}catch(e){return{}}}
 function markNew(id){try{const m=LS.get('newIds',{});m[id]=Date.now();LS.set('newIds',m)}catch(e){}}
 function isNewId(id){return !!newMap()[id]}
@@ -905,8 +904,6 @@ function cardHTML(i,depth=0){
   const tags=[];
   tags.push(i.m>0?`<span class="tag ${i.s==='v'?'lnv':'lnm'}">多仓</span>`:`<span class="tag ${i.s==='v'?'lnv':'ln1'}">单线路</span>`);
   if(isNewId(i.id))tags.push('<span class="tag ln1">新</span>');
-  const tier=((typeof i.ms==='number')||(typeof i.sp==='number'))?speedTier(i):'';
-  if(tier)tags.push(`<span class="tag spd ${SP_CLS[tier]||''}">${tier}</span>`);
   const met=[];
   if(typeof i.ms==='number')met.push(`⏱ <b>${i.ms}</b>ms`);
   if(typeof i.sp==='number'&&i.sp>0&&i.sp<=100)met.push(`⚡ ${fmtSp(i.sp)}`);else if(i.s==='v'&&i.sp==null&&!i.pid)met.push('⚡ '+spdWhy(i));/* 0528：没速度不静默，标明原因 */
@@ -1111,9 +1108,12 @@ async function verifyAll(list){
         try{
           const tkn=window.Yuzipi.speedTest(it.u,8000);if(tkn){
           const res=await new Promise(res=>{const t0=Date.now();const iv=setInterval(()=>{let r='';try{r=window.Yuzipi.speedResult(tkn)||''}catch(e){r=''}if(r.length){clearInterval(iv);res(r);return}if(Date.now()-t0>9000){clearInterval(iv);res('')}},250)});
-          const m=String(res).match(/^(\d+),(\d+)$/);
-          if(m&&+m[2]>=200&&+m[1]>=51200){const mbps=+m[1]/1048576/(+m[2]/1000);if(mbps>0&&mbps<=100){it.sp=Math.round(mbps*10)/10;it.bs='';it.ts=Date.now()}}
-          else if(m&&+m[1]===0&&+m[2]>0){it.ms=Math.min(+m[2],9999);it.ts=Date.now()}/* 0532：JS 桥只测得出延迟 */}
+          const m=String(res).match(/^(\d+),(\d+)(?:,(\d+))?$/);
+          if(m&&+m[2]<10){it.ms=null;it.sp=null;it.ts=0;it.note='测到代理边缘（非真实端点），待复测'+(it.note&&!it.note.includes('测到代理')?' · '+it.note:'')}/* 0536：<10ms 判为测到代理，不采信 */
+          else if(m&&m[3]!==undefined&&+m[1]>=1024&&+m[3]>0){const mbps=+m[1]/1048576/(+m[3]/1000);if(mbps>0&&mbps<=200){it.sp=Math.round(mbps*10)/10;it.ms=(+m[2]>0?Math.min(+m[2],9999):null);it.bs='';it.ts=Date.now();it.note=(it.note||'').replace(/[^·]*速度按整份配置实拉[·]*/g,'').trim()||undefined}}/* 0536：速度=连接后纯下载耗时，对齐接口助手算法 */
+          else if(m&&+m[2]>=200&&+m[1]>=51200){const mbps=+m[1]/1048576/(+m[2]/1000);if(mbps>0&&mbps<=100){it.sp=Math.round(mbps*10)/10;it.bs='';it.ts=Date.now()}}/* 旧桥两段返回兼容 */
+          else if(m&&+m[1]===0&&+m[2]>0){it.ms=Math.min(+m[2],9999);it.ts=Date.now()}/* 0532：JS 桥只测得出延迟 */
+          else if(res===''){it.ts=0}/* 0536：桥超时未出结果，本轮不采信，下轮复测 */}
         }catch(e){}
       }
     };
@@ -1136,7 +1136,7 @@ async function verifyAll(list){
 }
 try{(()=>{const el=$('#btnVerify');if(el)el.addEventListener('click',()=>{if(verifying){STOP=true;toast('已请求停止，正在汇总结果…');return}verifyAll()})})();}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("(()=>{const el=$('#btnVerify');if(el)el.addE".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 
-/* ================= 挖源（0536：加速源缺省补齐不看顺序） ================= */
+/* ================= 挖源（0536：测速对齐接口助手·纯下载速率） ================= */
 let mining=false;
 const URL_RE=/https?:\/\/[^\s"'`<>()\[\]\\]+/g;
 const BAD_RE=/\.(png|jpe?g|gif|svg|webp|ico|mp4|mkv|zip|apk|ipa|exe|dmg|css|pdf|mp3|avi|rmvb|torrent|so|deb|whl)([?#]|$)/i;
