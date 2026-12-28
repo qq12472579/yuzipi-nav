@@ -1270,7 +1270,7 @@ fetch(u,opt).then(function(){if(ctl)clearTimeout(tid);fin(true)},function(){if(c
 if(!ctl)setTimeout(function(){fin(false)},(tm||8000)+500)}catch(e){fin(false)}
 return tk};
 B.speedResult=function(tk){var v=pend[tk];if(v===undefined)return null;delete pend[tk];return String(v)};
-B.tryOpen=function(u){try{location.href=u;return true}catch(e){return false}};
+B.tryOpen=function(u){try{W.location.href=u;return true}catch(e){return false}};
 B.__jsBridge=1;W.Yuzipi=B})()}catch(_jsb){}
 /* ================= 0528 原生桥诊断 ================= */
 function bridgeInfo(){let st=false,ck=false;try{st=!!(window.Yuzipi&&typeof window.Yuzipi.speedTest==='function'&&typeof window.Yuzipi.speedResult==='function')}catch(e){st=false}try{ck=!!(window.Yuzipi&&typeof window.Yuzipi.checkUpdate==='function')}catch(e){ck=false}return{st,ck,js:!!(window.Yuzipi&&window.Yuzipi.__jsBridge)}}
