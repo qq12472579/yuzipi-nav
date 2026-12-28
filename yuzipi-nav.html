@@ -719,10 +719,11 @@ function classify(d){
 }
 
 /* ================= 镜像重试抓取 ================= */
-const GH_DEF=['https://gh-proxy.com/','https://gh-proxy.org/'];/* 0525：剔除实测失效镜像（ghfast.top/99z.top 403、proxy.v2gh.com 内容不完整） */
-const DEAD_MIRRORS=/^(ghfast\.top|99z\.top|proxy\.v2gh\.com|github\.moeyy\.xyz|ghproxy\.link|gh\.llkk\.cc|gh-proxy\.net|gh-proxy\.y152\.top)$/;/* 0526：实测失效镜像黑名单，候选不再生成其变体（不改用户已存列表） */
+const GH_DEF=['https://gh-proxy.com/','https://gh-proxy.org/','https://ghfast.top/','https://99z.top/','https://proxy.v2gh.com/'];/* 0534：照《接口助手》五条默认；0525 沙箱实测剔除的 ghfast/99z/v2gh 用户真机可达，恢复 */
+const DEAD_MIRRORS=/^(github\.moeyy\.xyz|ghproxy\.link|gh\.llkk\.cc|gh-proxy\.net|gh-proxy\.y152\.top)$/;/* 0534：黑名单缩容——ghfast/99z/v2gh 恢复为默认源后不再拦截 */
 let GH_LIST=LS.get('ghList',GH_DEF.slice()),GH_CUR=LS.get('ghCur',GH_LIST[0]),GH_ACCEL=LS.get('ghAccel',true);
 if(!GH_LIST.length)GH_LIST=GH_DEF.slice();
+try{const _old2=['https://gh-proxy.com/','https://gh-proxy.org/'];if(GH_LIST.length===2&&GH_LIST.join('|')===_old2.join('|')){GH_LIST=GH_DEF.slice();GH_CUR=GH_DEF[0];LS.set('ghList',GH_LIST);LS.set('ghCur',GH_CUR)}}catch(_ghm){}/* 0534：旧默认两条自动升级为五条 */
 if(!GH_LIST.includes(GH_CUR))GH_CUR=GH_LIST[0];
 const MIRRORS=u=>{
   const list=[u];
