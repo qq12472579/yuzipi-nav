@@ -703,23 +703,29 @@ function classify(d){
 
 /* ================= 镜像重试抓取 ================= */
 const GH_DEF=['https://gh-proxy.com/','https://gh-proxy.org/'];/* 0525：剔除实测失效镜像（ghfast.top/99z.top 403、proxy.v2gh.com 内容不完整） */
+const DEAD_MIRRORS=/^(ghfast\.top|99z\.top|proxy\.v2gh\.com|github\.moeyy\.xyz|ghproxy\.link|gh\.llkk\.cc|gh-proxy\.net|gh-proxy\.y152\.top)$/;/* 0526：实测失效镜像黑名单，候选不再生成其变体（不改用户已存列表） */
 let GH_LIST=LS.get('ghList',GH_DEF.slice()),GH_CUR=LS.get('ghCur',GH_LIST[0]),GH_ACCEL=LS.get('ghAccel',true);
 if(!GH_LIST.length)GH_LIST=GH_DEF.slice();
 if(!GH_LIST.includes(GH_CUR))GH_CUR=GH_LIST[0];
 const MIRRORS=u=>{
   const list=[u];
   /* 已带加速前缀：只补一条裸 raw 兜底，不再二次加壳 */
-  const pre=u.match(/^https?:\/\/(gh-proxy\.com|gh-proxy\.org|ghfast\.top|99z\.top|proxy\.v2gh\.com)\/(?:https?:\/\/)?(.+)$/);
+  const pre=u.match(/^https?:\/\/(gh-proxy\.com|gh-proxy\.org|ghfast\.top|99z\.top|proxy\.v2gh\.com|github\.moeyy\.xyz|ghproxy\.link|gh\.llkk\.cc)\/(?:https?:\/\/)?(.+)$/);
   if(pre){
+    /* 0526：前缀归一化；死前缀直接不保留，只走裸 raw + jsdelivr */
+    const host=String(u).split('/')[2];
     const raw='https://raw.githubusercontent.com/'+pre[2];
-    if(!list.includes(raw))list.push(raw);
-    return list;
+    const out=[];
+    if(!DEAD_MIRRORS.test(host))out.push(u);
+    if(!out.includes(raw))out.push(raw);
+    if(pre[2].startsWith('raw.githubusercontent.com/')){const j='https://cdn.jsdelivr.net/gh/'+pre[2].slice('raw.githubusercontent.com/'.length);if(!out.includes(j))out.push(j)}
+    return out;
   }
   const isGH=/raw\.githubusercontent\.com|github\.com\/.+\/(raw|blob)\/|gist\.githubusercontent\.com|gitlab\.com|jihulab\.com/.test(u);
   if(isGH&&GH_ACCEL){
     /* 0525：镜像优先、裸 raw 兜底，避免 raw 直连挂起耗尽预算导致命中 0 */
     const out=[];
-    for(const p of GH_LIST){const c=p+u;if(!out.includes(c))out.push(c)}
+    for(const p of GH_LIST){let ph='';try{ph=new URL(p).hostname}catch(e){}if(DEAD_MIRRORS.test(ph))continue;const c=p+u;if(!out.includes(c))out.push(c)}
     if(u.includes('raw.githubusercontent.com')){const j='https://cdn.jsdelivr.net/gh/'+u.replace(/^https?:\/\/raw\.githubusercontent\.com\//,'');if(!out.includes(j))out.push(j)}
     if(u.includes('jihulab.com'))out.push(u.replace('jihulab.com','jihulab.ggp.se'));
     out.push(u);
@@ -752,6 +758,7 @@ async function readTimed(r,capMB=8){
 /* https 直连白名单：名单外一律不请求（用户侧零证书弹窗硬指标） */
 const HTTPS_OK=/(^|\.)(gh-proxy\.com|gh-proxy\.org|ghfast\.top|99z\.top|proxy\.v2gh\.com|cdn\.jsdelivr\.net|raw\.githubusercontent\.com|github\.com|live\.zbds\.top|live\.fanmingming\.com|epg\.112114\.xyz)$/;
 function testableU(u){if(!/^https?:\/\//i.test(u||''))return false;if(/^http:/i.test(u))return true;try{return HTTPS_OK.test(new URL(u).hostname)}catch(e){return false}}
+function stripPrefix(u){const m=String(u).match(/^https?:\/\/(gh-proxy\.com|gh-proxy\.org|ghfast\.top|99z\.top|proxy\.v2gh\.com|github\.moeyy\.xyz|ghproxy\.link|gh\.llkk\.cc)\/(?:https?:\/\/)?(.+)$/);if(!m)return String(u);const rest=m[2];return /^https?:\/\//i.test(rest)?rest:'https://'+rest}/* 0526：镜像前缀归一化 */
 async function fetchRaw(u,timeout=VERIFY_TIMEOUT){
   if(isBadCert(u))return{ok:false,err:'证书异常'};
   const httpsIn=/^https:/i.test(u);
@@ -884,7 +891,6 @@ function cardHTML(i,depth=0){
   const met=[];
   if(typeof i.ms==='number')met.push(`⏱ <b>${i.ms}</b>ms`);
   if(typeof i.sp==='number')met.push(`⚡ <b>${i.sp.toFixed(2)}</b>MB/s`);
-  else if(i.bs==='limit')met.push(`⚡ <b>测速不可用</b>`);
   if(i.m){const vk=items.filter(o=>o.pid===i.id&&(o.s==='v'||o.s==='cors')).length;met.push(`📦 <b>${i.m}</b> 子仓${vk?` <span class="okc">✓ ${vk} 可用</span>`:''}`)}
   else if(i.c)met.push(`📦 <b>${i.c}</b> 站点`);
   const meta4=i.ts?` · 验于 ${fmtT(i.ts)}`:'';
@@ -1048,7 +1054,7 @@ async function verifyAll(list){
       it.s=r.s;it.c=r.c||0;if(r.s==='v'){it.c=r.c||it.c;it.m=r.m||it.m}it.py=r.py||0;it.ts=r.s==='v'?Date.now():it.ts;
       if(r.s==='v'){it.ms=(r.ms!=null?r.ms:it.ms);it.sp=(r.sp!=null?r.sp:null);it.bs=r.bs||''}
       else if(r.s==='bad'){it.ms=null;it.sp=null;it.bs=''}
-      else if(r.ms!=null){it.ms=r.ms;it.sp=null;it.bs=r.bs||'limit'}
+      else if(r.ms!=null){it.ms=r.ms;it.sp=null;it.bs=''}
       if(r.h)it.h=r.h;
       if(r.dupOf)it.note=`与「${r.dupOf}」内容相同（SHA-256 去重）`;else if(r.note&&r.s!=='v')it.note=r.note;else if(r.s==='v'&&!it.note)it.note='';
       it.enc=r.enc||it.enc||'';
@@ -1061,14 +1067,15 @@ async function verifyAll(list){
   await Promise.all(Array.from({length:Math.min(VERIFY_CONCURRENCY,queue.length)},worker));
   /* 未判复测：超时未判项自动补测 3 轮（间隔 2 秒），任一次成功即判可用；仍超时保留「超时未判」，只有明确坏响应才判失效 */
   let reV=0,reBad=0;const reTotal=reQ.length;let uLeft=stat.u;
+  const reDl=Date.now()+180000;/* 0526：复测总时长上限 3 分钟，到时未完成的保留未判，不再无限等 */
   if(reTotal&&!STOP){
     let pend=reQ;
     for(let rd=1;rd<=3;rd++){
-      if(rd>1){if(!pend.length)break;await new Promise(rs=>setTimeout(rs,2000));}
+      if(rd>1){if(!pend.length)break;if(Date.now()>reDl)break;await new Promise(rs=>setTimeout(rs,2000));}
       const q=[...pend];pend=[];
       const rw=async()=>{
         while(q.length){
-          if(STOP)return;
+          if(STOP||Date.now()>reDl)return;
           const it=q.shift();let judged=false;
           try{
             let r=await deepVerify(it);
@@ -1082,9 +1089,10 @@ async function verifyAll(list){
         }
       };
       await Promise.all(Array.from({length:Math.min(VERIFY_CONCURRENCY,q.length)},rw));
-      if(STOP)break;
+      if(STOP||Date.now()>reDl)break;
     }
-    if(!STOP){for(const it of pend){it.s='u';it.ms=null;it.sp=null;it.bs='';const pre=/^https?:\/\/(gh-proxy\.com|gh-proxy\.org|ghfast\.top|99z\.top|proxy\.v2gh\.com|cdn\.jsdelivr\.net)\//.test(it.u||'');it.note=(pre?'转发前缀不可达':'源站超时')+' · 复测 3 轮仍超时，保留未判不判失效'}}
+    const cut=STOP?'已手动停止':(Date.now()>reDl?'复测限时 3 分钟已到':'复测 3 轮未通');
+    for(const it of pend){it.s='u';it.ms=null;it.sp=null;it.bs='';const pre=/^https?:\/\/(gh-proxy\.com|gh-proxy\.org|ghfast\.top|99z\.top|proxy\.v2gh\.com|cdn\.jsdelivr\.net)\//.test(it.u||'');it.note=(pre?'转发前缀不可达':'源站超时')+' · '+cut+'，保留未判不判失效'}
     uLeft=statusCount().u;stat.v+=reV;stat.bad+=reBad;
   }
   progShow('#prog',false);verifying=false;
@@ -1096,7 +1104,7 @@ async function verifyAll(list){
   toast(`验活完成：可用 ${stat.v+stat.cors}（含缓存/内置命中 ${hit}，复测转可用 ${reV}），超时未判 ${uLeft} 条${reTotal?`（复测 ${reTotal} 条，明确失效 ${reBad} 条已清掉，仍超时保留未判）`:''}`);
   render();if($('#paneHist').style.display!=='none')renderHist();
 }
-try{(()=>{const el=$('#btnVerify');if(el)el.addEventListener('click',()=>verifyAll())})();}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("(()=>{const el=$('#btnVerify');if(el)el.addE".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
+try{(()=>{const el=$('#btnVerify');if(el)el.addEventListener('click',()=>{if(verifying){STOP=true;toast('已请求停止，正在汇总结果…');return}verifyAll()})})();}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("(()=>{const el=$('#btnVerify');if(el)el.addE".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 
 /* ================= 挖源 ================= */
 let mining=false;
@@ -1142,6 +1150,7 @@ async function mine(silent){
         for(const f of fs){
           try{
           if(typeof f.u!=='string'||!f.u)continue;
+          f.u=stripPrefix(f.u);/* 0526：镜像变体归一化，同源只留一条，死镜像不再生成候选 */
           if(!found.has(f.u)&&!byUrl(f.u)&&!SEEDS.some(s=>s.u===f.u)&&found.size<MINE_MAX)found.set(f.u,f);
           }catch(e){}
         }
@@ -1152,7 +1161,7 @@ async function mine(silent){
   await Promise.all(Array.from({length:Math.min(8,PGS.length)},pageWorker));
   if(!silent)toast(`页面抓取完成，提取候选 ${found.size} 条，开始逐条验活…`);
   const cands=[...found.values()].sort((a,b)=>(testableU(a.u)?0:1)-(testableU(b.u)?0:1));/* 0525：App 可测候选优先，白名单外 https 排后 */
-  let done=0,ok=0,pyTotal=0;
+  let done=0,ok=0,pyTotal=0,dead=0;
   const queue=[...cands];
   const worker=async()=>{
     while(queue.length){
@@ -1163,21 +1172,22 @@ async function mine(silent){
       const probe={id:'tmp',u:f.u,t:2,src:'mine',s:'u',c:0,m:0,py:0,ts:0,h:'',note:''};
       const r=await deepVerify(probe);
       done++;progSet('#prog',0.3+0.7*done/Math.max(1,cands.length));
-      progUpd(done,cands.length,'已探 '+done+'/'+cands.length+' · 命中 '+ok,f.u);progSet('#progTask',0.3+0.7*done/Math.max(1,cands.length));
+      progUpd(done,cands.length,'已探 '+done+'/'+cands.length+' · 命中 '+ok+' · 剔除 '+dead,f.u);progSet('#progTask',0.3+0.7*done/Math.max(1,cands.length));
       if(r.s==='v'){
         ok++;pyTotal+=r.py||0;
         if(!byUrl(f.u))items.push({id:hashId(f.u),n:f.u.split('/').pop().split('?')[0].slice(0,28)||'挖源接口',u:f.u,t:2,src:'mine',s:'v',c:r.c,m:r.m,py:r.py,enc:r.enc||'',note:'挖自 '+f.page,ts:Date.now(),h:r.h});markNew(hashId(f.u));render();
       }
+      else if(r.s==='bad')dead++;
       }catch(e){}
     }
   };
   await Promise.all(Array.from({length:VERIFY_CONCURRENCY},worker));
   mining=false;progShow('#prog',false);
   LS.set('lastVerify',Date.now());
-  toast(`挖源完成：新发现可用 ${ok} 条（含 py 源 ${pyTotal}）`);
+  toast(`挖源完成：新发现可用 ${ok} 条（含 py 源 ${pyTotal}），无效剔除 ${dead} 条`);
   fSrc='';render();
 }
-try{(()=>{const el=$('#btnMine');if(el)el.addEventListener('click',mine)})();}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("(()=>{const el=$('#btnMine');if(el)el.addEve".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
+try{(()=>{const el=$('#btnMine');if(el)el.addEventListener('click',e=>{if(mining){STOP=true;toast('已请求停止，正在汇总结果…');return}mine(e)})})();}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("(()=>{const el=$('#btnMine');if(el)el.addEve".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 
 /* ================= 多仓聚合 ================= */
 let aggBusy=false;
@@ -2269,4 +2279,4 @@ try{document.addEventListener('click',e=>{
 </script>
 </body>
 </html>
-<!--yznav-ver:0525-->
+<!--yznav-ver:0526-->
