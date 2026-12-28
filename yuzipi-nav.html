@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script>var PAGE_VER="0537";</script>
+<script>var PAGE_VER="0538";</script>
 <meta name="theme-color" content="#121212">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -120,6 +120,7 @@ h3.sec{font-size:14px;color:var(--mut);margin:14px 0 8px;font-weight:600}
 .kids{margin:0 0 10px 14px;padding-left:10px;border-left:2px solid var(--line)}
 .kids .card{padding:10px 11px;margin-bottom:8px}
 .kids .card .nm{font-size:14px}
+.grph{margin:8px 2px 0;font-weight:700;font-size:12px;color:#5b7290;letter-spacing:2px}
 .card.d2 .url,.card.d3 .url{font-size:10px}
 
 /* ---- 底部导航 / 任务 / 历史 / 加速源 / 直播择优 / 防识屏 ---- */
@@ -252,7 +253,7 @@ canvas.uvc{max-height:16px}
 
   <div class="search"><span><svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><line x1="15" y1="15" x2="20" y2="20"/></svg></span><input id="q" placeholder="搜索名称、域名、来源、备注"><span class="clr" id="clr" style="display:none">✕</span></div>
   <div class="bar">
-  <select id="sortSel" class="sortsel"><option value="">🚦 快中慢分组</option><option value="ms">⏱ 延迟优先</option><option value="sp">⚡ 速度优先</option></select>
+  <select id="sortSel" class="sortsel"><option value="">默认</option><option value="ms">按延迟</option><option value="sp">按速度</option></select>
   <button id="btnDlCfg" class="sortsel">⬇ 下载配置</button>
   <button id="btnZy" class="sortsel">⭐ 自用</button>
   </div>
@@ -905,6 +906,7 @@ function cardHTML(i,depth=0){
   const tags=[];
   tags.push(i.m>0?`<span class="tag ${i.s==='v'?'lnv':'lnm'}">多仓</span>`:`<span class="tag ${i.s==='v'?'lnv':'ln1'}">单线路</span>`);
   if(isNewId(i.id))tags.push('<span class="tag ln1">新</span>');
+  const tg=speedTier(i);if(tg)tags.push(`<span class="tag ${tg==='快'?'lnv':(tg==='中'?'lnm':'ln1')}">${tg}</span>`);/* 0538：快/中/慢徽标回归，主卡子卡同款 */
   const met=[];
   if(typeof i.ms==='number')met.push(`⏱ <b>${i.ms}</b>ms`);
   if(typeof i.sp==='number'&&i.sp>0&&i.sp<=100)met.push(`⚡ ${fmtSp(i.sp)}`);else if(i.s==='v'&&i.sp==null&&!i.pid)met.push('⚡ '+spdWhy(i));/* 0528：没速度不静默，标明原因 */
@@ -947,7 +949,8 @@ function render(){
   const msK=i=>i.ms==null?9e5:i.ms,spK=i=>i.sp==null?-1:i.sp,alK=i=>typeof i.alive==='number'?i.alive:1;/* 0527：未测过存活率的线路不降权 */
   const tkR=i=>{if(i.s!=='v')return 3;const g=speedTier(i);return g==='快'?0:(g==='中'?1:(g==='慢'?2:3))};
   all.sort((a,b)=>ord(a)-ord(b)||((fSort!=='ms'&&fSort!=='sp')?tkR(a)-tkR(b):0)||(fSort==='ms'?msK(a)-msK(b):fSort==='sp'?(alK(b)-alK(a)||spK(b)-spK(a)):(a.ms==null?1e9:a.ms)-(b.ms==null?1e9:b.ms))||((a.ts||0)-(b.ts||0)));/* 0537：默认快中慢分组（组内延迟升序），延迟/速度两档保留 */
-  const cards=all.map(cardHTML);
+  let cards;
+  if(fSort!=='ms'&&fSort!=='sp'){cards=[];let lastG='';for(const i of all){const t=i.s==='v'?speedTier(i):'';const g=(t==='快'||t==='中'||t==='慢')?t:'';if(g!==lastG){if(g)cards.push(`<div class="grph">${g}</div>`);lastG=g}cards.push(cardHTML(i))}}else cards=all.map(cardHTML);/* 0538：分组模式显示快/中/慢组头 */
   if(cards.length)chunkFill($('#grid'),cards);else $('#grid').innerHTML=`<div class="empty">${items.length?'当前筛选下没有接口':'暂无接口'}</div>`;
   /* chips */
   const chip=(id,on,txt,cls)=>`<div class="chip ${cls||''} ${on?'on':''}" data-chip="${id}">${txt}</div>`;
@@ -1070,7 +1073,7 @@ async function verifyAll(list){
         if(m2){const it2={...it,u:m2};const r2=await deepVerify(it2);if(r2.s==='v')r={...r2,note:'镜像复核通过：'+m2.replace(/^https?:\/\//,'').slice(0,40)+'…'}}
       }
       it.s=r.s;it.c=r.c||0;if(r.s==='v'){it.c=r.c||it.c;it.m=r.m||it.m;if(Array.isArray(r.apis))it.apis=r.apis}it.py=r.py||0;it.ts=r.s==='v'?Date.now():it.ts;
-      if(r.s==='v'){it.ms=(r.ms!=null?r.ms:it.ms);it.sp=(r.sp!=null?r.sp:null);it.bs=r.bs||''}
+      if(r.s==='v'){it.ms=(r.ms!=null?r.ms:it.ms);it.sp=(r.sp!=null?r.sp:(typeof it.sp==='number'?it.sp:null))/* 0538：复测失败不再清掉上一轮实测速度 */;it.bs=r.bs||''}
       else if(r.s==='bad'){it.ms=null;it.sp=null;it.bs=''}
       else if(r.ms!=null){it.ms=r.ms;it.sp=null;it.bs=''}
       if(r.h)it.h=r.h;
@@ -1098,7 +1101,7 @@ async function verifyAll(list){
   }
   for(const it of sv)tasks.push({it,kind:'s'});
   if(tasks.length&&!STOP){
-    const phDl=Date.now()+120000;const phGen=++RE_GEN;let lastPh=Date.now();let phDone=0;const phTotal=tasks.length;let phAb=false;
+    const phDl=Date.now()+180000;const phGen=++RE_GEN;let lastPh=Date.now();let phDone=0;const phTotal=tasks.length;let phAb=false;
     const pingUrl=(u,tm)=>{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),tm);try{return fetch(u,{mode:'no-cors',cache:'no-store',signal:ctl.signal}).then(()=>true).catch(()=>false).finally(()=>clearTimeout(t))}catch(e){clearTimeout(t);return Promise.resolve(false)}};
     const doT=async tk=>{
       const it=tk.it;
@@ -1111,14 +1114,22 @@ async function verifyAll(list){
         if(it.alive<0.3)it.note='站多死多（抽样存活 '+Math.round(it.alive*100)+'%）'+(it.note&&!it.note.includes('站多死多')?' · '+it.note:'');
       }else{
         try{
-          const tkn=window.Yuzipi.speedTest(it.u,8000);if(tkn){
-          const res=await new Promise(res=>{const t0=Date.now();const iv=setInterval(()=>{let r='';try{r=window.Yuzipi.speedResult(tkn)||''}catch(e){r=''}if(r.length){clearInterval(iv);res(r);return}if(Date.now()-t0>9000){clearInterval(iv);res('')}},250)});
+          const SU=typeof it.u==='string'?it.u.replace(/^https?:\/\/(gh-proxy\.com|gh-proxy\.org|ghfast\.top|99z\.top|proxy\.v2gh\.com|ghproxy\.com|gh\.proxy\.link)\/(?:https?:\/\/)?/i,''):it.u;/* 0538：测速一律剥加速前缀直连原始地址 */
+          const speedOnce=(u)=>{const tk=window.Yuzipi.speedTest(u,8000);if(!tk)return Promise.resolve('');
+            return new Promise(rs=>{const t0=Date.now();const iv=setInterval(()=>{let r='';try{r=window.Yuzipi.speedResult(tk)||''}catch(e){r=''}if(r.length){clearInterval(iv);rs(r);return}if(Date.now()-t0>9000){clearInterval(iv);rs('')}},250)})};
+          let res=await speedOnce(SU);
+          const m0=String(res).match(/^(\d+),(\d+)(?:,(\d+))?$/);
+          if((!m0||+m0[1]===0)&&typeof it.u==='string'&&/^https?:\/\//i.test(it.u)&&!/^https?:\/\/(gh-proxy\.com|gh-proxy\.org|ghfast\.top|99z\.top|proxy\.v2gh\.com)\//i.test(it.u)){/* 0538：原始地址直连拉不到字节（验活靠镜像过、直连不通的典型），换 gh-proxy 镜像复测一轮 */
+            const r2=await speedOnce('https://gh-proxy.com/'+it.u);
+            const m2=String(r2).match(/^(\d+),(\d+)(?:,(\d+))?$/);
+            if(m2&&+m2[1]>0){res=r2;it.note='测速走镜像（原始地址直连不通）'+(it.note&&!it.note.includes('镜像')?' · '+it.note:'')}
+          }
           const m=String(res).match(/^(\d+),(\d+)(?:,(\d+))?$/);
           if(m&&+m[2]<10){it.ms=null;it.sp=null;it.ts=0;it.note='测到代理边缘（非真实端点），待复测'+(it.note&&!it.note.includes('测到代理')?' · '+it.note:'')}/* 0536：<10ms 判为测到代理，不采信 */
           else if(m&&m[3]!==undefined&&+m[1]>=1024&&+m[3]>0){const mbps=+m[1]/1048576/(+m[3]/1000);if(mbps>0&&mbps<=200){it.sp=Math.round(mbps*10)/10;it.ms=(+m[2]>0?Math.min(+m[2],9999):null);it.bs='';it.ts=Date.now();it.note=(it.note||'').replace(/[^·]*速度按整份配置实拉[·]*/g,'').trim()||undefined}}/* 0536：速度=连接后纯下载耗时，对齐接口助手算法 */
           else if(m&&+m[2]>=200&&+m[1]>=51200){const mbps=+m[1]/1048576/(+m[2]/1000);if(mbps>0&&mbps<=100){it.sp=Math.round(mbps*10)/10;it.bs='';it.ts=Date.now()}}/* 旧桥两段返回兼容 */
           else if(m&&+m[1]===0&&+m[2]>0){it.ms=Math.min(+m[2],9999);it.ts=Date.now()}/* 0532：JS 桥只测得出延迟 */
-          else if(res===''){it.ts=0}/* 0536：桥超时未出结果，本轮不采信，下轮复测 */}
+          else if(res===''){it.ts=0}/* 0536：桥超时未出结果，本轮不采信，下轮复测 */
         }catch(e){}
       }
     };
@@ -2424,4 +2435,4 @@ try{document.addEventListener('click',e=>{
 </script>
 </body>
 </html>
-<!--yznav-ver:0528-->
+<!--yznav-ver:0538-->
