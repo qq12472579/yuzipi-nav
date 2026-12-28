@@ -371,7 +371,7 @@ canvas.uvc{max-height:16px}
   <div class="help"><b>解密链（纯前端 WebCrypto）</b><br>支持：2423/2324 AES-128-CBC 加密仓（密钥与 IV 按 0 字符补齐 16 位）、Base64（含 8 位前缀+** 形态）、hex、HTML 内嵌 JSON、图片尾部隐写（JPEG FF D9 / PNG IEND 之后）。最多递归 4 层。</div>
   <div class="help"><b>镜像重试</b><br>GitHub raw 拉取失败自动依次重试 gh-proxy.com、ghfast.top、jsDelivr。</div>
   <div class="help"><b>PY 源</b><br>配置内 api 以 .py 结尾或含 drpy/hipy 的站点会统计为 PY 源并打标，可按 PY 筛选；导出的多仓 JSON 完整保留 py 条目。</div>
-  <div class="help"><b>测速与延迟</b><br>每条接口验活时同步测「⏱ 延迟」（首字节时间）与「⚡ 下载速度」（Range 取 256KB~1MB 分片算 MB/s，分片上限 1MB，只在初筛 200 后进行）。跨域不允许分片测速时标「测速受限」，只保留延迟（no-cors 探测）。速度分级：快 / 中 / 慢，顶部排序可按延迟或速度。多仓卡片可展开嵌套子仓，逐层显示延迟与可用数。</div>
+  <div class="help"><b>测速与延迟</b><br>每条接口验活时同步测「⏱ 延迟」（首字节时间）与「⚡ 下载速度」（0525 起直接按拉取配置文件本身的实测吞吐算 MB/s，不再分片复测）。拉不到测速样本时不显示速度，如实不误标。速度分级：快 / 中 / 慢，顶部排序可按延迟或速度。多仓卡片可展开嵌套子仓，逐层显示延迟与可用数。</div>
 </div></div>
 
 <script id="sw-src" type="text/plain">
@@ -507,7 +507,6 @@ const MINE_PAGES=[
 ['youhunwl','https://gh-proxy.com/raw.githubusercontent.com/youhunwl/TVAPP/main/README.md'],
 ['awesome-zhuiju','https://gh-proxy.com/raw.githubusercontent.com/laoma528/awesome-zhuiju-free/main/README.md'],
 ['青宁','https://gh-proxy.com/raw.githubusercontent.com/Zhou-Li-Bin/Tvbox-QingNing/main/README.md'],
-['ph7368','https://gist.githubusercontent.com/ph7368/20ee6c7b64d77d82f8f4162cdd04ad61/raw'],
 ['jonwel','https://gh-proxy.com/raw.githubusercontent.com/jonwel2020/tvboxapi/main/README.md'],
 ['dlgt7','https://gh-proxy.com/raw.githubusercontent.com/dlgt7/TVbox-interface/main/README.md'],
 ['hebijunge','https://gh-proxy.com/raw.githubusercontent.com/hebijunge/tvbox-config/main/README.md'],
@@ -515,31 +514,88 @@ const MINE_PAGES=[
 ['liu673cn','https://gh-proxy.com/raw.githubusercontent.com/liu673cn/box/main/README.md'],
 ['yoursmile66','https://gh-proxy.com/raw.githubusercontent.com/yoursmile66/TVBox/main/README.md'],
 ['ztha','http://ztha.top/'],
-['皮皮TV','https://pan.shurongshequ.com/s/tvbox.php'],
-['yw88075','https://gh-proxy.com/raw.githubusercontent.com/yw88075/tvbox/main/README.md'],
 ['lingfengm22','https://gh-proxy.com/raw.githubusercontent.com/lingfengm22/box/main/README.md'],
-['shenzjd','https://tvbox.shenzjd.com/guide'],
-['appmiu','https://www.appmiu.com/16070.html'],
-['ziliaocangku','https://www.ziliaocangku.cn/archives/447.html'],
-['jikejiang','https://www.jikejiang.com/6376.html'],
-['CSDN-4K','https://blog.csdn.net/weixin_35871529/article/details/167309458'],
-['shurongshequ','https://box.shurongshequ.com/'],
-['肥猫','http://肥猫.live'],
-['摸鱼','http://我不是.摸鱼儿.com'],
-['王二小','http://tvbox.王二小放牛娃.top'],
-['小雅Alist','https://alist.szyyds.cn/'],
-['niubihu1-1','https://gh-proxy.org/https://raw.githubusercontent.com/niubihu1/tvbox/main/1.json'],
-['EasyTVbox','https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/easydc.jpg'],
-['easytv','https://15318.kstore.space/easytv.jpg'],
 ['TVboxorg清单','https://cdn.jsdelivr.net/gh/TVboxorg/TVbox@main/dist/list.json'],
 ['TVboxorg聚合','https://cdn.jsdelivr.net/gh/TVboxorg/TVbox@main/dist/official.json'],
 ['qist-jsm','https://gh-proxy.com/raw.githubusercontent.com/qist/tvbox/master/jsm.json'],
 ['qist-xiaosa','https://gh-proxy.com/raw.githubusercontent.com/qist/tvbox/refs/heads/master/xiaosa/api.json'],
-['qist-fty','https://qist.wyfc.qzz.io/fty.json'],
-['alist-webdav','https://alist.szyyds.cn/d/tv.json']
+['niubihu1-1','https://gh-proxy.org/raw.githubusercontent.com/niubihu1/tvbox/main/1.json'],
+['EasyTVbox','https://gh-proxy.com/raw.githubusercontent.com/EasyXC/EasyTVbox/main/easydc.jpg'],
+['jonwel·001','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/001.json'],
+['jonwel·002','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/002.json'],
+['jonwel·003','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/003.json'],
+['jonwel·01','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/01.json'],
+['jonwel·02','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/02.json'],
+['jonwel·03','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/03.json'],
+['jonwel·05','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/05.json'],
+['jonwel·06','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/06.json'],
+['jonwel·07','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/07.json'],
+['jonwel·10','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/10.json'],
+['jonwel·11','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/11.json'],
+['jonwel·12','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/12.json'],
+['jonwel·13','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/13.json'],
+['jonwel·14','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/14.json'],
+['jonwel·15','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/15.json'],
+['jonwel·16','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/16.json'],
+['jonwel·17','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/17.json'],
+['jonwel·99','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/99.json'],
+['jonwel·fuli','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/fuli.json'],
+['jonwel·m9','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/m9.json'],
+['jonwel·m11','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/m11.json'],
+['jonwel·m15','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/m15.json'],
+['jonwel·1zb','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/1zb.json'],
+['jonwel·2zb','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/2zb.json'],
+['jonwel·3zb','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/3zb.json'],
+['jonwel·004','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/004.json'],
+['jonwel·04','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/04.json'],
+['jonwel·08','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/08.json'],
+['jonwel·18','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/18.json'],
+['jonwel·m5','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/m5.json'],
+['jonwel·m14','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/m14.json'],
+['jonwel·m17','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/m17.json'],
+['jonwel·m19','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/m19.json'],
+['jonwel·m20','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/m20.json'],
+['jonwel·m23','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/m23.json'],
+['jonwel·m24','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/m24.json'],
+['jonwel·m35','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/m35.json'],
+['jonwel·m38','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/m38.json'],
+['jonwel·m39','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/m39.json'],
+['jonwel·db1','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/db1.json'],
+['jonwel·db11','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/db11.json'],
+['jonwel·db15','https://cdn.jsdelivr.net/gh/jonwel2020/tvboxapi@main/db15.json'],
+['熊匠·18','https://cdn.jsdelivr.net/gh/xiongjian83/TvBox@main/18.json'],
+['熊匠·18CR','https://cdn.jsdelivr.net/gh/xiongjian83/TvBox@main/18CR.json'],
+['熊匠·19','https://cdn.jsdelivr.net/gh/xiongjian83/TvBox@main/19.json'],
+['熊匠·X','https://cdn.jsdelivr.net/gh/xiongjian83/TvBox@main/X.json'],
+['熊匠·YZ','https://cdn.jsdelivr.net/gh/xiongjian83/TvBox@main/YZ.json'],
+['熊匠·ZY','https://cdn.jsdelivr.net/gh/xiongjian83/TvBox@main/ZY.json'],
+['灵风·m','https://cdn.jsdelivr.net/gh/lingfengm22/box@main/m.json'],
+['灵风·xiaopingguo','https://cdn.jsdelivr.net/gh/lingfengm22/box@main/xiaopingguo.json'],
+['liu673cn·m','https://cdn.jsdelivr.net/gh/liu673cn/box@main/m.json'],
+['毛0仓','https://gh-proxy.com/raw.githubusercontent.com/maoystv/6/main/000.json'],
+['东里','https://gh-proxy.com/raw.githubusercontent.com/chitue/dongliTV/main/api.json'],
+['svip','https://gh-proxy.com/raw.githubusercontent.com/xmbjm/svip/refs/heads/main/svip.json'],
+['XYQ·age动漫','https://gh-proxy.com/raw.githubusercontent.com/xyq254245/xyqonlinerule/refs/heads/main/XYQHiker/age%E5%8A%A8%E6%BC%AB.json'],
+['XYQ·兔小贝','https://gh-proxy.com/raw.githubusercontent.com/xyq254245/xyqonlinerule/refs/heads/main/XYQHiker/%E5%85%94%E5%B0%8F%E8%B4%9D.json'],
+['XYQ·兔小贝2','https://gh-proxy.com/raw.githubusercontent.com/xyq254245/xyqonlinerule/refs/heads/main/XYQHiker/%E5%85%94%E5%B0%8F%E8%B4%9D2.json'],
+['noimank多仓','https://gh-proxy.com/raw.githubusercontent.com/noimank/tvbox/main/tvboxmuti.json'],
+['noimank','https://gh-proxy.com/raw.githubusercontent.com/noimank/tvbox/main/README.md'],
+['takagen99','https://gh-proxy.com/raw.githubusercontent.com/takagen99/Box/main/README.md'],
+['饭太硬','http://www.饭太硬.top/tv/'],
+['小黑杂货','http://xhztv.top/'],
+['小黑4K','http://xhztv.top/4k.json'],
+['俊佬top98','http://home.jundie.top:81/top98.json'],
+['昊悦多仓','http://www.haoyue.website:18080/tvbox.json'],
+['万代影视','http://550.3vcn.work/wdjyys.json'],
+['47仓','http://47.96.82.41:5188/api.json'],
+['肥猫直播','http://我不是.肥猫.live/TV/tvzb.txt'],
+['rinhome','http://api2.rinhome.com'],
+['长群php','http://zhangqun1818.serv00.net/js.php'],
+['咪咕','https://gh-proxy.com/raw.githubusercontent.com/develop202/migu_video/refs/heads/main/interface.txt'],
 ];
+
 const REMOTE_LIST_URL='https://cdn.jsdelivr.net/gh/TVboxorg/TVbox@main/dist/list.json';
-const VERIFY_CONCURRENCY=20,VERIFY_TIMEOUT=8000,AGG_MAX_LEVEL=2,MINE_MAX=600;
+const VERIFY_CONCURRENCY=20,VERIFY_TIMEOUT=8000,AGG_MAX_LEVEL=2,MINE_MAX=800;
 /* ================= 沙箱直连实测烘焙数据（2026-12-21 海外出口） ================= */
 const SBX={"https://9280.kstore.vip/newwex.json":{"s":"v","c":98,"m":0,"py":0,"enc":"","ms":182,"note":""},"http://home.jundie.top:81/top98.json":{"s":"v","c":24,"m":0,"py":2,"enc":"","ms":112,"note":""},"http://xhztv.top/xhz":{"s":"v","c":54,"m":0,"py":4,"enc":"","ms":991,"note":""},"http://xhztv.top/4k.json":{"s":"v","c":53,"m":0,"py":5,"enc":"","ms":603,"note":""},"http://xhztv.top/dc":{"s":"v","c":0,"m":18,"py":0,"enc":"","ms":2877,"note":""},"https://cdn.jsdelivr.net/gh/TVboxorg/TVbox@main/dist/tvbox.json":{"s":"v","c":0,"m":21,"py":0,"enc":"","ms":614,"note":""},"https://cdn.jsdelivr.net/gh/TVboxorg/TVbox@main/dist/official.json":{"s":"v","c":160,"m":0,"py":0,"enc":"","ms":651,"note":""},"https://cdn.jsdelivr.net/gh/TVboxorg/TVbox@main/dist/list.json":{"s":"v","c":23,"m":0,"py":0,"enc":"","ms":657,"note":""},"https://700sjro44343.vicp.fun/eggp/0211/tv.json":{"s":"v","c":34,"m":0,"py":0,"enc":"","ms":262,"note":""},"https://700sjro44343.vicp.fun/vip/vip/tv.json":{"s":"v","c":37,"m":0,"py":0,"enc":"","ms":279,"note":""},"https://qist.wyfc.qzz.io/fty.json":{"s":"v","c":49,"m":0,"py":3,"enc":"","ms":702,"note":""},"https://qist.wyfc.qzz.io/xiaosa/api.json":{"s":"v","c":111,"m":0,"py":1,"enc":"","ms":731,"note":""},"https://g.33445500.xyz/https://raw.githubusercontent.com/qist/tvbox/refs/heads/master/xiaosa/api.json":{"s":"v","c":111,"m":0,"py":1,"enc":"","ms":784,"note":""},"https://g.33445500.xyz/https://raw.githubusercontent.com/qist/tvbox/refs/heads/master/jsm.json":{"s":"v","c":153,"m":0,"py":12,"enc":"","ms":651,"note":""},"https://9280.kstore.space/newwex.json":{"s":"v","c":98,"m":0,"py":0,"enc":"","ms":157,"note":""},"https://6800.kstore.vip/fish.json":{"s":"v","c":101,"m":0,"py":0,"enc":"","ms":128,"note":""},"https://tv.203511.xyz/0821.json":{"s":"v","c":36,"m":0,"py":20,"enc":"","ms":879,"note":""},"https://gh-proxy.com/https://raw.githubusercontent.com/xmbjm/svip/refs/heads/main/svip.json":{"s":"v","c":246,"m":0,"py":77,"enc":"","ms":583,"note":""},"http://550.3vcn.work/wdjyys.json":{"s":"v","c":106,"m":0,"py":4,"enc":"","ms":3981,"note":""},"https://cdn.jsdelivr.net/gh/liu673cn/box@main/m.json":{"s":"v","c":234,"m":0,"py":48,"enc":"","ms":513,"note":""},"https://gh-proxy.com/raw.githubusercontent.com/cluntop/tvbox/main/box.json":{"s":"v","c":110,"m":0,"py":44,"enc":"","ms":730,"note":""},"https://gh-proxy.com/raw.githubusercontent.com/cluntop/tvbox/main/jsm.json":{"s":"v","c":79,"m":0,"py":0,"enc":"","ms":645,"note":""},"https://gh-proxy.com/raw.githubusercontent.com/cluntop/tvbox/main/aa.json":{"s":"v","c":30,"m":0,"py":2,"enc":"","ms":211,"note":""},"https://gh-proxy.com/raw.githubusercontent.com/cluntop/tvbox/main/fun.json":{"s":"v","c":87,"m":0,"py":28,"enc":"","ms":625,"note":""},"http://ztha.top/TVBox/GYCK.json":{"s":"v","c":0,"m":32,"py":0,"enc":"","ms":67,"note":""},"https://gh-proxy.com/raw.githubusercontent.com/qist/tvbox/master/9918.json":{"s":"v","c":74,"m":0,"py":15,"enc":"","ms":254,"note":""},"https://gh-proxy.com/raw.githubusercontent.com/qist/tvbox/master/99188.json":{"s":"v","c":74,"m":0,"py":15,"enc":"","ms":787,"note":""},"https://gh-proxy.com/raw.githubusercontent.com/qist/tvbox/master/0821.json":{"s":"v","c":77,"m":0,"py":0,"enc":"","ms":586,"note":""},"https://gh-proxy.com/raw.githubusercontent.com/xiongjian83/TvBox/main/X.json":{"s":"bad","c":0,"m":0,"py":0,"enc":"","ms":null,"note":"沙箱直连：内容不是合法配置"},"https://gh-proxy.com/raw.githubusercontent.com/xiongjian83/TvBox/main/19.json":{"s":"v","c":265,"m":0,"py":9,"enc":"","ms":259,"note":""},"https://gh-proxy.com/raw.githubusercontent.com/hebijunge/tvbox-config/main/tvbox_recommended.json":{"s":"v","c":1579,"m":0,"py":525,"enc":"","ms":548,"note":""},"https://gh-proxy.com/raw.githubusercontent.com/xianyuyimu/TVBOX-/main/TVBox/一木多线路.json":{"s":"v","c":0,"m":19,"py":0,"enc":"","ms":246,"note":""},"https://9763.kstore.vip/aowu.json":{"s":"v","c":88,"m":0,"py":0,"enc":"","ms":154,"note":""},"https://dxawi.github.io/0/0.json":{"s":"v","c":48,"m":0,"py":2,"enc":"","ms":1922,"note":""},"https://raw.liucn.cc/box/m.json":{"s":"v","c":234,"m":0,"py":48,"enc":"","ms":3369,"note":""},"https://9280.kstore.space/wex.json":{"s":"v","c":98,"m":0,"py":0,"enc":"","ms":28,"note":""},"https://play.iptv365.org/小米/api.json":{"s":"v","c":36,"m":0,"py":2,"enc":"","ms":690,"note":""},"https://play.iptv365.org/欧歌/api.json":{"s":"v","c":106,"m":0,"py":1,"enc":"","ms":673,"note":""},"https://api.hgyx.vip/hgyx.json":{"s":"bad","c":0,"m":0,"py":0,"enc":"","ms":null,"note":"沙箱直连：内容不是合法配置"},"https://android.lushunming.qzz.io/json/index.json":{"s":"v","c":45,"m":0,"py":0,"enc":"","ms":2009,"note":""},"https://6758.kstore.space/1.json":{"s":"v","c":43,"m":0,"py":18,"enc":"","ms":155,"note":""},"https://gh-proxy.com/raw.githubusercontent.com/gaotianliuyun/gao/master/js.json":{"s":"v","c":298,"m":0,"py":223,"enc":"","ms":253,"note":""},"https://gh-proxy.com/raw.githubusercontent.com/yoursmile66/TVBox/main/XC.json":{"s":"v","c":100,"m":0,"py":1,"enc":"解密1层","ms":245,"note":""},"https://tv.菜妮丝.top":{"s":"v","c":37,"m":0,"py":0,"enc":"","ms":1587,"note":""},"https://www.iyouhun.com/tv/dc":{"s":"v","c":0,"m":23,"py":0,"enc":"","ms":40,"note":""},"https://www.iyouhun.com/tv/yh":{"s":"v","c":0,"m":6,"py":0,"enc":"","ms":72,"note":""},"https://jihulab.com/ygbh1/box/-/raw/main/dcang/dc2.json":{"s":"v","c":0,"m":22,"py":0,"enc":"","ms":338,"note":""},"https://jihulab.com/ygbh1/box/-/raw/main/dcang/ygbh.json":{"s":"v","c":0,"m":4,"py":0,"enc":"","ms":107,"note":""},"https://www.yingm.cc/dm/dm.json":{"s":"v","c":27,"m":0,"py":18,"enc":"","ms":244,"note":""},"https://xkykmovie.com/api/tvbox/config":{"s":"v","c":3,"m":0,"py":0,"enc":"","ms":831,"note":""},"https://gitlab.com/ygbh1/666/-/raw/main/dcang/ygbh.json":{"s":"bad","c":0,"m":0,"py":0,"enc":"","ms":null,"note":"沙箱直连：网络受限"},"https://gist.githubusercontent.com/ph7368/20ee6c7b64d77d82f8f4162cdd04ad61/raw/gistfile1.txt":{"s":"v","c":1,"m":0,"py":0,"enc":"","ms":559,"note":""},"http://www.饭太硬.com/tv":{"s":"bad","c":0,"m":0,"py":0,"enc":"","ms":null,"note":"沙箱直连：超时"},"http://肥猫.com":{"s":"bad","c":0,"m":0,"py":0,"enc":"","ms":null,"note":"沙箱直连：超时"},"http://tv.nxog.top/m/":{"s":"bad","c":0,"m":0,"py":0,"enc":"","ms":null,"note":"沙箱直连：网络受限"},"http://我不是.摸鱼儿.top":{"s":"bad","c":0,"m":0,"py":0,"enc":"","ms":null,"note":"沙箱直连：超时"},"http://cdn.qiaoji8.com/tvbox.json":{"s":"bad","c":0,"m":0,"py":0,"enc":"","ms":null,"note":"沙箱直连：网络受限"},"http://www.mpanso.com/小米/DEMO.json":{"s":"bad","c":0,"m":0,"py":0,"enc":"","ms":null,"note":"沙箱直连：HTTP 404"},"http://itvbox.cc/云星日记":{"s":"bad","c":0,"m":0,"py":0,"enc":"","ms":null,"note":"沙箱直连：超时"},"https://raw.githubusercontent.com/PizazzGY/TVBox/master/api.json":{"s":"bad","c":0,"m":0,"py":0,"enc":"","ms":null,"note":"沙箱直连：HTTP 404"},"https://yydsys.top/duo":{"s":"bad","c":0,"m":0,"py":0,"enc":"","ms":null,"note":"沙箱直连：返回 HTML 网页"},"https://agit.ai/Yoursmile7/TVBox/raw/branch/master/XC.json":{"s":"bad","c":0,"m":0,"py":0,"enc":"","ms":null,"note":"沙箱直连：返回 HTML 网页"},"https://gh-proxy.com/raw.githubusercontent.com/guot55/yg/main/pg/bh.json":{"s":"v","c":77,"m":0,"py":13,"enc":"","ms":251,"note":""},"https://www.cttv.vip/ys/json/ctys.json":{"s":"v","c":165,"m":0,"py":9,"enc":"","ms":167,"note":""},"https://gh-proxy.com/raw.githubusercontent.com/jonwel2020/tvboxapi/main/m39.json":{"s":"v","c":208,"m":0,"py":198,"enc":"","ms":328,"note":""},"https://gh-proxy.com/raw.githubusercontent.com/jonwel2020/tvboxapi/main/14.json":{"s":"v","c":180,"m":0,"py":36,"enc":"","ms":509,"note":""},"https://gh-proxy.com/raw.githubusercontent.com/jonwel2020/tvboxapi/main/02.json":{"s":"v","c":168,"m":0,"py":159,"enc":"","ms":338,"note":""},"https://7337.kstore.vip/xw/测试勿传":{"s":"v","c":80,"m":0,"py":9,"enc":"","ms":103,"note":""},"https://cccimg.com/down.php/7d1f30263b3f2bf3deda2d7faeef4844.zhen6":{"s":"v","c":47,"m":0,"py":0,"enc":"","ms":683,"note":""},"https://gh-proxy.com/raw.githubusercontent.com/zhoujck/config/main/box":{"s":"v","c":20,"m":0,"py":0,"enc":"","ms":238,"note":""},"https://raw.liucn.cc/box/dm.txt":{"s":"v","c":0,"m":11,"py":0,"enc":"","ms":3533,"note":""},"https://gh-proxy.com/raw.githubusercontent.com/guot55/ygbh/main/box.json":{"s":"bad","c":0,"m":0,"py":0,"enc":"","ms":null,"note":"沙箱直连：内容不是合法配置"},"https://raw.githubusercontent.com/qist/tvbox/master/jsm.json":{"s":"v","c":153,"m":0,"py":12,"enc":"","ms":711,"note":""},"https://qist.wyfc.qzz.io/jsm.json":{"s":"v","c":153,"m":0,"py":12,"enc":"","ms":701,"note":""},"http://www.饭太硬.net/tv":{"s":"v","c":49,"m":0,"py":3,"enc":"解密2层","ms":496,"note":""},"http://肥猫.net":{"s":"v","c":43,"m":0,"py":1,"enc":"","ms":1884,"note":""},"http://tvbox.王二小放牛娃.top":{"s":"v","c":98,"m":0,"py":0,"enc":"","ms":1095,"note":""},"https://raw.githubusercontent.com/yoursmile66/TVBox/main/XC.json":{"s":"v","c":100,"m":0,"py":1,"enc":"解密1层","ms":417,"note":""},"https://raw.githubusercontent.com/xyq254245/xyqonlinerule/main/XYQTVBox.json":{"s":"v","c":48,"m":0,"py":8,"enc":"","ms":570,"note":""},"https://www.252035.xyz/z/FongMi.json":{"s":"v","c":43,"m":0,"py":0,"enc":"","ms":2840,"note":""},"https://raw.githubusercontent.com/maoystv/6/main/000.json":{"s":"v","c":176,"m":0,"py":120,"enc":"","ms":316,"note":""},"http://box.ufuzi.com/tv/qq/短剧频道/api.json":{"s":"v","c":35,"m":0,"py":0,"enc":"","ms":139,"note":""},"https://raw.githubusercontent.com/chitue/dongliTV/main/api.json":{"s":"v","c":93,"m":0,"py":7,"enc":"","ms":291,"note":""},"http://xhztv.top/dc/":{"s":"v","c":0,"m":18,"py":0,"enc":"","ms":390,"note":""},"http://xhztv.top/DC.txt":{"s":"v","c":0,"m":12,"py":0,"enc":"","ms":485,"note":""},"http://xmbjm.fh4u.org/dc.txt":{"s":"v","c":0,"m":54,"py":0,"enc":"","ms":816,"note":""},"https://tv.xn--yhqu5zs87a.top/":{"s":"v","c":37,"m":0,"py":0,"enc":"","ms":1401,"note":""},"http://www.y456y.com":{"s":"v","c":101,"m":0,"py":0,"enc":"","ms":1523,"note":""},"http://new.王二小放牛娃.top":{"s":"v","c":98,"m":0,"py":0,"enc":"","ms":780,"note":""},"http://124.71.19.220/c/1":{"s":"v","c":33,"m":0,"py":0,"enc":"","ms":1132,"note":""},"http://肥猫.net/":{"s":"v","c":43,"m":0,"py":1,"enc":"","ms":1154,"note":""},"https://szyyds.cn/tv/x.json":{"s":"v","c":62,"m":0,"py":1,"enc":"","ms":21,"note":""},"http://47.96.82.41:5188/rose/18/xgg.json":{"s":"v","c":24,"m":0,"py":0,"enc":"","ms":66,"note":""},"http://www.饭太硬.cc/tv":{"s":"v","c":49,"m":0,"py":3,"enc":"解密2层","ms":781,"note":""},"http://肥猫.net/tv":{"s":"v","c":43,"m":0,"py":1,"enc":"","ms":427,"note":""},"https://ztha.top/TVBox/thdjk.json":{"s":"v","c":48,"m":0,"py":3,"enc":"","ms":254,"note":""},"https://g.3344550.xyz/https://raw.githubusercontent.com/jigedos/1024/master/jsm.json":{"s":"v","c":46,"m":0,"py":0,"enc":"","ms":1723,"note":""},"http://tvbox.xn--4kq62z5rby2qupq9ub.top":{"s":"v","c":98,"m":0,"py":0,"enc":"","ms":1007,"note":""},"https://gitlab.com/lzc1021lzc/hjfggzs.hjys/-/raw/main/hjys.free.json":{"s":"v","c":105,"m":0,"py":29,"enc":"解密2层","ms":644,"note":""},"https://gitlab.com/dokiss1/tvbox/-/raw/master/doki-Dx.json":{"s":"v","c":4,"m":0,"py":0,"enc":"","ms":265,"note":""},"http://ztha.top/TVBox/thdjk.json":{"s":"v","c":48,"m":0,"py":3,"enc":"","ms":84,"note":""},"https://ghproxy.net/raw.githubusercontent.com/gaotianliuyun/gao/master/js.json":{"s":"v","c":298,"m":0,"py":223,"enc":"","ms":8332,"note":""},"https://tv.蜗牛.top/svip":{"s":"v","c":111,"m":0,"py":16,"enc":"解密1层","ms":1094,"note":""},"https://box.iqinu.com/":{"s":"v","c":89,"m":0,"py":5,"enc":"解密1层","ms":1048,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/m39.json":{"s":"v","c":208,"m":0,"py":198,"enc":"","ms":772,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/14.json":{"s":"v","c":180,"m":0,"py":36,"enc":"","ms":719,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/02.json":{"s":"v","c":168,"m":0,"py":159,"enc":"","ms":705,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/11.json":{"s":"v","c":133,"m":0,"py":42,"enc":"","ms":775,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/db5.json":{"s":"v","c":115,"m":0,"py":21,"enc":"","ms":802,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/19pg.json":{"s":"v","c":90,"m":0,"py":5,"enc":"","ms":1176,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/003.json":{"s":"v","c":62,"m":0,"py":11,"enc":"","ms":437,"note":""},"https://gitee.com/jonwel2021/tvboxapi/raw/main/003.json":{"s":"v","c":62,"m":0,"py":11,"enc":"","ms":346,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/002.json":{"s":"v","c":65,"m":0,"py":9,"enc":"","ms":442,"note":""},"https://gitee.com/jonwel2021/tvboxapi/raw/main/002.json":{"s":"v","c":65,"m":0,"py":9,"enc":"","ms":412,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/m23.json":{"s":"v","c":82,"m":0,"py":2,"enc":"","ms":547,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/db13.json":{"s":"v","c":19,"m":0,"py":0,"enc":"","ms":380,"note":""},"https://gitee.com/jonwel2021/tvboxapi/raw/main/db13.json":{"s":"v","c":19,"m":0,"py":0,"enc":"","ms":273,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/db11.json":{"s":"v","c":79,"m":0,"py":25,"enc":"","ms":445,"note":""},"https://gitee.com/jonwel2021/tvboxapi/raw/main/db11.json":{"s":"v","c":79,"m":0,"py":25,"enc":"","ms":375,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/09.json":{"s":"v","c":58,"m":0,"py":13,"enc":"","ms":457,"note":""},"https://gitee.com/jonwel2021/tvboxapi/raw/main/09.json":{"s":"v","c":58,"m":0,"py":13,"enc":"","ms":261,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/db14.json":{"s":"v","c":56,"m":0,"py":0,"enc":"","ms":430,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/db7.json":{"s":"v","c":54,"m":0,"py":4,"enc":"","ms":6303,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/db2.json":{"s":"v","c":39,"m":0,"py":7,"enc":"","ms":402,"note":""},"https://gitee.com/jonwel2021/tvboxapi/raw/main/db2.json":{"s":"v","c":39,"m":0,"py":7,"enc":"","ms":260,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/04.json":{"s":"v","c":38,"m":0,"py":7,"enc":"","ms":362,"note":""},"https://gitee.com/jonwel2021/tvboxapi/raw/main/04.json":{"s":"v","c":38,"m":0,"py":7,"enc":"","ms":359,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/dbdb.json":{"s":"v","c":37,"m":0,"py":7,"enc":"","ms":399,"note":""},"https://gitee.com/jonwel2021/tvboxapi/raw/main/dbdb.json":{"s":"v","c":37,"m":0,"py":7,"enc":"","ms":303,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/db1.json":{"s":"v","c":35,"m":0,"py":0,"enc":"","ms":380,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/08.json":{"s":"v","c":32,"m":0,"py":1,"enc":"","ms":431,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/db15.json":{"s":"v","c":32,"m":0,"py":1,"enc":"","ms":361,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/17.json":{"s":"v","c":26,"m":0,"py":0,"enc":"","ms":359,"note":""},"https://gitee.com/jonwel2021/tvboxapi/raw/main/17.json":{"s":"v","c":26,"m":0,"py":0,"enc":"","ms":397,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/db3.json":{"s":"v","c":26,"m":0,"py":0,"enc":"","ms":567,"note":""},"https://gitee.com/jonwel2021/tvboxapi/raw/main/db3.json":{"s":"v","c":26,"m":0,"py":0,"enc":"","ms":270,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/db9.json":{"s":"v","c":26,"m":0,"py":0,"enc":"","ms":938,"note":""},"https://gitee.com/jonwel2021/tvboxapi/raw/main/db9.json":{"s":"v","c":26,"m":0,"py":0,"enc":"","ms":287,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/05.json":{"s":"v","c":23,"m":0,"py":1,"enc":"","ms":552,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/db10.json":{"s":"v","c":23,"m":0,"py":1,"enc":"","ms":404,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/db8.json":{"s":"v","c":15,"m":0,"py":0,"enc":"","ms":512,"note":""},"https://gitee.com/jonwel2021/tvboxapi/raw/main/db8.json":{"s":"v","c":15,"m":0,"py":0,"enc":"","ms":284,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/m31.json":{"s":"v","c":10,"m":0,"py":0,"enc":"","ms":462,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/m32.json":{"s":"v","c":10,"m":0,"py":0,"enc":"","ms":657,"note":""},"https://raw.githubusercontent.com/jonwel2020/tvboxapi/main/db4.json":{"s":"v","c":8,"m":0,"py":8,"enc":"","ms":362,"note":""},"https://gitee.com/jonwel2021/tvboxapi/raw/main/db4.json":{"s":"v","c":8,"m":0,"py":8,"enc":"","ms":278,"note":""},"https://ghproxy.net/https://raw.githubusercontent.com/hebijunge/tvbox-config/main/dist/ecosystems/tvbox/video-recommended.json":{"s":"v","c":4,"m":0,"py":0,"enc":"","ms":7256,"note":""},"https://ghproxy.net/https://raw.githubusercontent.com/hebijunge/tvbox-config/main/dist/ecosystems/tvbox/video-full.json":{"s":"v","c":149,"m":0,"py":13,"enc":"","ms":7578,"note":""},"https://raw.githubusercontent.com/hebijunge/tvbox-config/main/dist/ecosystems/tvbox/video-recommended.json":{"s":"v","c":4,"m":0,"py":0,"enc":"","ms":731,"note":""},"https://cdn.jsdelivr.net/gh/hebijunge/tvbox-config@main/dist/ecosystems/tvbox/video-recommended.json":{"s":"v","c":4,"m":0,"py":0,"enc":"","ms":1115,"note":""},"https://hebijunge.github.io/tvbox-config/ecosystems/tvbox/video-recommended.json":{"s":"v","c":4,"m":0,"py":0,"enc":"","ms":322,"note":""},"https://ghproxy.net/https://raw.githubusercontent.com/hebijunge/tvbox-config/main/dist/ecosystems/catvod/catvod-global-c5.json":{"s":"v","c":77,"m":0,"py":0,"enc":"","ms":7569,"note":""},"https://ghproxy.net/https://raw.githubusercontent.com/hebijunge/tvbox-config/main/dist/ecosystems/catvod/catvod-global-c3plus.json":{"s":"v","c":130,"m":0,"py":1,"enc":"","ms":7285,"note":""},"https://raw.githubusercontent.com/gaotianliuyun/gao/master/js.json":{"s":"v","c":298,"m":0,"py":223,"enc":"","ms":513,"note":""},"https://gh-proxy.com/raw.githubusercontent.com/yw88075/tvbox/main/yw.json":{"s":"v","c":151,"m":0,"py":35,"enc":"","ms":681,"note":""},"http://150.158.52.248/tgyg/bbm.json":{"s":"v","c":123,"m":0,"py":6,"enc":"","ms":58,"note":""},"https://raw.githubusercontent.com/guot55/yg/main/pg/bh.json":{"s":"v","c":77,"m":0,"py":13,"enc":"","ms":574,"note":""},"http://宝盒接口.top":{"s":"v","c":70,"m":0,"py":1,"enc":"","ms":477,"note":""},"https://gitlab.com/noimank/tvbox/-/raw/main/tvbox1.json":{"s":"v","c":64,"m":0,"py":25,"enc":"","ms":793,"note":""},"https://jihulab.com/jyqhkd1/kai/-/raw/main/机缘巧盒凯弟.json":{"s":"v","c":63,"m":0,"py":15,"enc":"","ms":200,"note":""},"https://play.iptv365.org/香雅情/api.json":{"s":"v","c":55,"m":0,"py":8,"enc":"","ms":694,"note":""},"https://gh-proxy.com/raw.githubusercontent.com/gaotianliuyun/gao/master/XYQ.json":{"s":"v","c":49,"m":0,"py":7,"enc":"","ms":246,"note":""},"https://gh-proxy.org/raw.githubusercontent.com/ggrrttyyiii/CatVodSpider/refs/heads/main/json/demo.json":{"s":"v","c":49,"m":0,"py":0,"enc":"","ms":692,"note":""},"https://11405.kstore.space/xiaye/qk4k.json":{"s":"v","c":46,"m":0,"py":9,"enc":"","ms":88,"note":""},"https://gh-proxy.com/raw.githubusercontent.com//gaotianliuyun/gao/master/0827.json":{"s":"v","c":33,"m":0,"py":0,"enc":"","ms":614,"note":""},"https://jihulab.com/jyqhkd/kd/-/raw/main/kai.json":{"s":"v","c":28,"m":0,"py":1,"enc":"","ms":185,"note":""},"https://zhangqun1818.serv00.net/zq/api.json":{"s":"v","c":19,"m":0,"py":0,"enc":"","ms":1385,"note":""},"http://47.96.82.41:5188/svip/svip.json":{"s":"v","c":18,"m":0,"py":7,"enc":"","ms":69,"note":""},"http://fty.333232.xyz/tv":{"s":"v","c":49,"m":0,"py":3,"enc":"解密2层","ms":1153,"note":""},"https://0.12yue.de5.net/5/x4.json":{"s":"v","c":52,"m":0,"py":0,"enc":"","ms":835,"note":""},"https://fastly.jsdelivr.net/gh/liu673cn/box@main/m.json":{"s":"v","c":234,"m":0,"py":48,"enc":"","ms":1643,"note":""},"https://ghproxy.net/https://raw.githubusercontent.com/liu673cn/box/main/m.json":{"s":"v","c":234,"m":0,"py":48,"enc":"","ms":5162,"note":""},"https://gcore.jsdelivr.net/gh/liu673cn/box@main/m.json":{"s":"v","c":234,"m":0,"py":48,"enc":"","ms":706,"note":""},"http://tvbox.%E7%8E%8B%E4%BA%8C%E5%B0%8F%E6%94%BE%E7%89%9B%E5%A8%83.top":{"s":"v","c":98,"m":0,"py":0,"enc":"","ms":979,"note":""},"https://tv.蜗牛.top/DS":{"s":"v","c":0,"m":27,"py":0,"enc":"","ms":835,"note":""},"https://jihulab.com/chuanshuo/box/raw/main/duo":{"s":"v","c":0,"m":1,"py":0,"enc":"","ms":204,"note":""},"https://700sjro44343.vicp.fun/vip/vip/duo.txt":{"s":"v","c":0,"m":4,"py":0,"enc":"","ms":310,"note":""},"https://12586.kstore.space/123.json":{"s":"v","c":0,"m":3,"py":0,"enc":"","ms":194,"note":""},"http://fty.888484.xyz/tv":{"s":"v","c":49,"m":0,"py":3,"enc":"解密2层","ms":1030,"note":""},"http://tvbox.xn--4kq62z5rby2qupq9ub.top/":{"s":"v","c":98,"m":0,"py":0,"enc":"","ms":721,"note":""},"http://tv.999888987.xyz":{"s":"v","c":98,"m":0,"py":0,"enc":"","ms":745,"note":""},"http://www.影视仓.com":{"s":"v","c":37,"m":0,"py":0,"enc":"","ms":581,"note":""},"https://jihulab.com/ymz1231/xymz/-/raw/main/ymshaoer":{"s":"v","c":30,"m":0,"py":4,"enc":"解密2层","ms":156,"note":""},"http://home.jundie.top:81/TVBox/yosakoi.json":{"s":"v","c":49,"m":0,"py":0,"enc":"","ms":121,"note":""},"https://liu673cn.github.io/box/m.json":{"s":"v","c":234,"m":0,"py":48,"enc":"","ms":4991,"note":""},"https://pastebin.com/raw/sbPpDm9G":{"s":"v","c":19,"m":0,"py":0,"enc":"","ms":462,"note":""},"http://影视仓.com/":{"s":"v","c":37,"m":0,"py":0,"enc":"","ms":729,"note":""},"https://gh-proxy.com/https://raw.githubusercontent.com/EasyXC/EasyTVbox/main/easydc.jpg":{"s":"v","c":0,"m":7,"py":0,"enc":"","ms":686,"note":""},"https://15318.kstore.space/easytv.jpg":{"s":"v","c":121,"m":0,"py":11,"enc":"","ms":110,"note":""},"https://gh-proxy.org/https://raw.githubusercontent.com/niubihu1/tvbox/main/1.json":{"s":"v","c":197,"m":0,"py":18,"enc":"","ms":682,"note":""}};
 
@@ -646,7 +702,7 @@ function classify(d){
 }
 
 /* ================= 镜像重试抓取 ================= */
-const GH_DEF=['https://gh-proxy.com/','https://gh-proxy.org/','https://ghfast.top/','https://99z.top/','https://proxy.v2gh.com/'];
+const GH_DEF=['https://gh-proxy.com/','https://gh-proxy.org/'];/* 0525：剔除实测失效镜像（ghfast.top/99z.top 403、proxy.v2gh.com 内容不完整） */
 let GH_LIST=LS.get('ghList',GH_DEF.slice()),GH_CUR=LS.get('ghCur',GH_LIST[0]),GH_ACCEL=LS.get('ghAccel',true);
 if(!GH_LIST.length)GH_LIST=GH_DEF.slice();
 if(!GH_LIST.includes(GH_CUR))GH_CUR=GH_LIST[0];
@@ -661,9 +717,13 @@ const MIRRORS=u=>{
   }
   const isGH=/raw\.githubusercontent\.com|github\.com\/.+\/(raw|blob)\/|gist\.githubusercontent\.com|gitlab\.com|jihulab\.com/.test(u);
   if(isGH&&GH_ACCEL){
-    for(const p of GH_LIST){const c=p+u;if(!list.includes(c))list.push(c)}
-    if(u.includes('raw.githubusercontent.com')){const j='https://cdn.jsdelivr.net/gh/'+u.replace(/^https?:\/\/raw\.githubusercontent\.com\//,'');if(!list.includes(j))list.push(j)}
-    if(u.includes('jihulab.com'))list.push(u.replace('jihulab.com','jihulab.ggp.se'));
+    /* 0525：镜像优先、裸 raw 兜底，避免 raw 直连挂起耗尽预算导致命中 0 */
+    const out=[];
+    for(const p of GH_LIST){const c=p+u;if(!out.includes(c))out.push(c)}
+    if(u.includes('raw.githubusercontent.com')){const j='https://cdn.jsdelivr.net/gh/'+u.replace(/^https?:\/\/raw\.githubusercontent\.com\//,'');if(!out.includes(j))out.push(j)}
+    if(u.includes('jihulab.com'))out.push(u.replace('jihulab.com','jihulab.ggp.se'));
+    out.push(u);
+    return [...new Set(out)];
   }else if(isGH&&u.includes('jihulab.com')){
     list.push(u.replace('jihulab.com','jihulab.ggp.se'));
   }
@@ -691,26 +751,30 @@ async function readTimed(r,capMB=8){
 }
 /* https 直连白名单：名单外一律不请求（用户侧零证书弹窗硬指标） */
 const HTTPS_OK=/(^|\.)(gh-proxy\.com|gh-proxy\.org|ghfast\.top|99z\.top|proxy\.v2gh\.com|cdn\.jsdelivr\.net|raw\.githubusercontent\.com|github\.com|live\.zbds\.top|live\.fanmingming\.com|epg\.112114\.xyz)$/;
+function testableU(u){if(!/^https?:\/\//i.test(u||''))return false;if(/^http:/i.test(u))return true;try{return HTTPS_OK.test(new URL(u).hostname)}catch(e){return false}}
 async function fetchRaw(u,timeout=VERIFY_TIMEOUT){
   if(isBadCert(u))return{ok:false,err:'证书异常'};
   const httpsIn=/^https:/i.test(u);
   const cands=MIRRORS(u);
-  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),timeout);
   let lastErr='';
-  try{
-    for(const cand of cands){
-      let ch='';
-      try{ch=new URL(cand).hostname}catch(e){ch=''}
-      if(/^https:/i.test(cand)&&!HTTPS_OK.test(ch))continue;/* 白名单外 https：跳过不请求，走兜底 */
-      try{
-        const r=await fetch(cand,{signal:ctl.signal,redirect:/^https:/i.test(cand)?'follow':'manual',cache:'no-store'});
-        if(r.type==='opaqueredirect'||r.status===0){lastErr='重定向受限';if(ctl.signal.aborted)break;continue}
-        if(r.status===200){const t=await readTimed(r);return{ok:true,buf:t.buf,url:cand,ms:t.ms,bytes:t.bytes,tot:t.tot}}
-        lastErr='HTTP '+r.status;
-      }catch(e){lastErr=e.name==='AbortError'?'超时':'网络受限'}
-      if(ctl.signal.aborted)break;
-    }
-  }finally{clearTimeout(tm)}
+  /* 0525：每个镜像独立超时预算，单一镜像挂起不再吃掉全部时间 */
+  for(const cand of cands){
+    let ch='';
+    try{ch=new URL(cand).hostname}catch(e){ch=''}
+    if(/^https:/i.test(cand)&&!HTTPS_OK.test(ch))continue;/* 白名单外 https：跳过不请求，走兜底 */
+    const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),timeout);
+    try{
+      const r=await fetch(cand,{signal:ctl.signal,redirect:/^https:/i.test(cand)?'follow':'manual',cache:'no-store'});
+      if(r.type==='opaqueredirect'||r.status===0){lastErr='重定向受限';continue}
+      if(r.status===200){
+        const t=await Promise.race([readTimed(r),new Promise(rs=>setTimeout(()=>rs(null),timeout))]);
+        if(t&&t.buf)return{ok:true,buf:t.buf,url:cand,ms:t.ms,bytes:t.bytes,tot:t.tot};
+        lastErr='读体超时';continue;
+      }
+      lastErr='HTTP '+r.status;
+    }catch(e){lastErr=e.name==='AbortError'?'超时':'网络受限'}
+    finally{clearTimeout(tm)}
+  }
   return{ok:false,err:httpsIn?'https·待验（浏览器不直连 https，防证书弹窗）':(lastErr||'不可达'),tbd:httpsIn?1:0};
 }
 /* 分片测速：Range 取 0~1MB（Range 已入 CORS 安全清单，无需预检），读满 256KB 起算 MB/s */
@@ -820,7 +884,7 @@ function cardHTML(i,depth=0){
   const met=[];
   if(typeof i.ms==='number')met.push(`⏱ <b>${i.ms}</b>ms`);
   if(typeof i.sp==='number')met.push(`⚡ <b>${i.sp.toFixed(2)}</b>MB/s`);
-  else if(i.bs==='limit')met.push(`⚡ <b>测速受限</b>`);
+  else if(i.bs==='limit')met.push(`⚡ <b>测速不可用</b>`);
   if(i.m){const vk=items.filter(o=>o.pid===i.id&&(o.s==='v'||o.s==='cors')).length;met.push(`📦 <b>${i.m}</b> 子仓${vk?` <span class="okc">✓ ${vk} 可用</span>`:''}`)}
   else if(i.c)met.push(`📦 <b>${i.c}</b> 站点`);
   const meta4=i.ts?` · 验于 ${fmtT(i.ts)}`:'';
@@ -927,7 +991,11 @@ async function deepVerify(it){
   let r=await fetchRaw(it.u);
   const certFix=httpsIn&&r.ok&&/^http:/i.test(r.url||'');
   if(!r.ok){
-    return{s:'u',ms:r.ms||null,sp:null,bs:'limit',note:r.tbd?'https·待验（浏览器不直连 https，防证书弹窗；内置实测数据兜底）':'超时/连不上 · 超时未判（不冒充可用）',c:0,m:0,py:0,h:''};
+    /* 0525：明确坏响应（HTTP 4xx/5xx）才判失效；超时/连不上一律保留「超时未判」 */
+    if(/^HTTP [45]/.test(r.err||''))return{s:'bad',ms:null,sp:null,bs:'',note:(r.err||'')+' · 明确失效',c:0,m:0,py:0,h:''};
+    const pre=/^https?:\/\/(gh-proxy\.com|gh-proxy\.org|ghfast\.top|99z\.top|proxy\.v2gh\.com|cdn\.jsdelivr\.net)\//.test(it.u||'');
+    if(r.tbd)return{s:'u',ms:r.ms||null,sp:null,bs:'',note:(pre?'https 转发前缀直连受限':'https 白名单外直连受限')+' · 待验（浏览器不直连 https 防证书弹窗；内置实测数据兜底）',c:0,m:0,py:0,h:''};
+    return{s:'u',ms:r.ms||null,sp:null,bs:'',note:(pre?'转发前缀不可达':'源站超时')+' · 超时未判（复测 3 轮未通也不判失效）',c:0,m:0,py:0,h:''};
   }
   const h=await sha256(r.buf);
   const dup=items.find(o=>o.id!==it.id&&o.h===h&&o.s==='v');
@@ -950,11 +1018,9 @@ async function deepVerify(it){
   if(cls.type==='empty'){const rb={s:'bad',note:'配置为空',c:0,m:0,py:0,h};vCacheSet(it.u,rb);return rb}
   const enc=dc.depth>0?`解密${dc.depth}层`:('');
   let ms=r.ms||null,sp=null,bs='';
-  const spd=await rangeSpeed(r.url||it.u);
-  if(spd&&spd.speed!=null)sp=Math.round(spd.speed*100)/100;
-  else if(spd&&spd.ms!=null)ms=spd.ms;
-  if(sp==null&&r.bytes>=150*1024&&r.tot>r.ms+80)sp=Math.round(r.bytes/((r.tot-r.ms)/1000)*100)/100;
-  if(sp==null&&spd&&spd.err&&spd.err!=='分片不足')bs='limit';
+  /* 0525：测速直接用配置下载本身计速（实测吞吐 MB/s），不再分片复测，拉不到就如实不显示，不误标「受限」 */
+  const dt=(r.tot||0)-(r.ms||0);
+  if(dt>30&&r.bytes>=50*1024)sp=Math.round(r.bytes/(dt/1000)*100)/100;
   const rv={s:'v',type:cls.type,c:cls.c||0,m:cls.m||0,py:cls.py||0,enc,note:certFix?'https 源已按 HTTP 直连实测可用':'',h,ts:Date.now(),ms,sp,bs};vCacheSet(it.u,rv);return rv;
 }
 async function verifyAll(list){
@@ -993,11 +1059,11 @@ async function verifyAll(list){
     }
   };
   await Promise.all(Array.from({length:Math.min(VERIFY_CONCURRENCY,queue.length)},worker));
-  /* 未判复测：超时未判项自动补测 2 轮（间隔 2 秒），任一次成功即判可用，全部失败才标失效 */
+  /* 未判复测：超时未判项自动补测 3 轮（间隔 2 秒），任一次成功即判可用；仍超时保留「超时未判」，只有明确坏响应才判失效 */
   let reV=0,reBad=0;const reTotal=reQ.length;let uLeft=stat.u;
   if(reTotal&&!STOP){
     let pend=reQ;
-    for(let rd=1;rd<=2;rd++){
+    for(let rd=1;rd<=3;rd++){
       if(rd>1){if(!pend.length)break;await new Promise(rs=>setTimeout(rs,2000));}
       const q=[...pend];pend=[];
       const rw=async()=>{
@@ -1018,7 +1084,7 @@ async function verifyAll(list){
       await Promise.all(Array.from({length:Math.min(VERIFY_CONCURRENCY,q.length)},rw));
       if(STOP)break;
     }
-    if(!STOP){for(const it of pend){it.s='bad';it.ms=null;it.sp=null;it.bs='';it.note='复测 2 轮仍超时未通 · 判失效（不冒充可用）'}}
+    if(!STOP){for(const it of pend){it.s='u';it.ms=null;it.sp=null;it.bs='';const pre=/^https?:\/\/(gh-proxy\.com|gh-proxy\.org|ghfast\.top|99z\.top|proxy\.v2gh\.com|cdn\.jsdelivr\.net)\//.test(it.u||'');it.note=(pre?'转发前缀不可达':'源站超时')+' · 复测 3 轮仍超时，保留未判不判失效'}}
     uLeft=statusCount().u;stat.v+=reV;stat.bad+=reBad;
   }
   progShow('#prog',false);verifying=false;
@@ -1027,7 +1093,7 @@ async function verifyAll(list){
   hist.push({d:nowISO(),total,v:stat.v+stat.cors,bad:stat.bad,u:uLeft});hist=hist.slice(-50);LS.set('hist',hist);
   saveSnap('批量验活');
   items=items.filter(i=>i.s!=='bad');
-  toast(`验活完成：可用 ${stat.v+stat.cors}（含缓存/内置命中 ${hit}，复测转可用 ${reV}），超时未判 ${uLeft} 条${reTotal?`（复测 ${reTotal} 条，全败标失效 ${reBad} 条已清掉）`:''}`);
+  toast(`验活完成：可用 ${stat.v+stat.cors}（含缓存/内置命中 ${hit}，复测转可用 ${reV}），超时未判 ${uLeft} 条${reTotal?`（复测 ${reTotal} 条，明确失效 ${reBad} 条已清掉，仍超时保留未判）`:''}`);
   render();if($('#paneHist').style.display!=='none')renderHist();
 }
 try{(()=>{const el=$('#btnVerify');if(el)el.addEventListener('click',()=>verifyAll())})();}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("(()=>{const el=$('#btnVerify');if(el)el.addE".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
@@ -1068,7 +1134,7 @@ async function mine(silent){
       progUpd(idx+1,PGS.length,'搜索线路',pg.u);
       progSet('#progTask',(idx+1)/PGS.length*0.3);
       let r=null;
-      try{r=await fetchRaw(pg.u,3000)}catch(e){r={ok:false}}
+      try{r=await fetchRaw(pg.u,6000)}catch(e){r={ok:false}}
       if(r.ok){
         const text=TD.decode(r.buf);
         let fs=[];
@@ -1085,7 +1151,7 @@ async function mine(silent){
   };
   await Promise.all(Array.from({length:Math.min(8,PGS.length)},pageWorker));
   if(!silent)toast(`页面抓取完成，提取候选 ${found.size} 条，开始逐条验活…`);
-  const cands=[...found.values()];
+  const cands=[...found.values()].sort((a,b)=>(testableU(a.u)?0:1)-(testableU(b.u)?0:1));/* 0525：App 可测候选优先，白名单外 https 排后 */
   let done=0,ok=0,pyTotal=0;
   const queue=[...cands];
   const worker=async()=>{
@@ -1189,7 +1255,7 @@ try{$('#btnSettings').addEventListener('click',()=>{
   $('#setSheet').classList.add('show');
 });}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#btnSettings').addEventListener('click',(".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 try{$('#sSave').addEventListener('click',()=>{remoteUrl=$('#sRemote').value.trim()||REMOTE_LIST_URL;LS.set('remote',remoteUrl);$('#setSheet').classList.remove('show');pullRemote(true)});}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#sSave').addEventListener('click',()=>{re".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
-try{$('#sUpdate').addEventListener('click',async()=>{toast('正在检查更新…');await pullRemote(true);verifyAll(items.filter(i=>i.src==='remote'||i.src==='seed'&&i.s!=='v'))});}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#sUpdate').addEventListener('click',async".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
+try{$('#sUpdate').addEventListener('click',async()=>{toast('正在检查更新…');try{if(window.Yuzipi&&typeof window.Yuzipi.checkUpdate==='function'){window.Yuzipi.checkUpdate();return}}catch(_uz){}await pullRemote(true);verifyAll(items.filter(i=>i.src==='remote'||i.src==='seed'&&i.s!=='v'))});}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#sUpdate').addEventListener('click',async".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 try{$('#sExportBak').addEventListener('click',()=>{
   const bak={app:'鼬子皮接口导航',v:3,ts:nowISO(),items,hist,remoteUrl,snaps,settings:{}};
   saveAs(`鼬子皮导航备份_${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(bak,null,2),'application/json',{hint:' · 全量备份'});
@@ -2203,4 +2269,4 @@ try{document.addEventListener('click',e=>{
 </script>
 </body>
 </html>
-<!--yznav-ver:0524-->
+<!--yznav-ver:0525-->
