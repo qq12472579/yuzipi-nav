@@ -284,6 +284,8 @@ canvas.uvc{max-height:16px}
     <div id="histList"></div>
   </div>
 </header>
+  <div class="help" id="amBar" style="display:none;padding:0 14px 2px"></div>
+  <div class="help" id="bridgeBar" style="display:none;padding:0 14px 2px"></div>
 <main>
   <div id="paneIfaceBody"><div id="grid"></div>
   </div>
@@ -360,10 +362,17 @@ canvas.uvc{max-height:16px}
     <div class="ghadd"><input id="ghNew" placeholder="自定义加速前缀，如 https://your.proxy/"><button class="btn" id="ghAdd">添加</button></div>
     <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="ghReset">重置默认</button><button class="btn pri" id="ghOk">确定</button></div>
   </div>
+  <div class="field"><label>自动维护（0528：首次打开立即跑一轮，之后每 7 天一轮）</label>
+    <div class="ghsw"><input type="checkbox" id="amToggle" checked> <span>打开时自动维护：拉最新线路入清单，失效的自动剔除</span></div>
+    <div class="ghsw"><input type="checkbox" id="amKillManual"> <span>手加线路失效也自动剔除（默认只标注，可一键清除）</span></div>
+    <div class="help" id="amInfo">上次自动维护：未跑过</div>
+    <div style="display:flex;gap:8px;margin-top:6px"><button class="btn pri" id="amNow">⚡ 立即维护</button><button class="btn danger" id="amClearManual" style="display:none">🗑 清除失效手加线路</button></div>
+  </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="sSave">保存并拉取</button><button class="btn" id="sUpdate">🔄 检查更新</button><button class="btn" id="sExportBak">⬇ 导出完整备份</button><button class="btn" id="sImportBak">⬆ 导入备份</button><button class="btn" id="sExportSw">⬇ 导出 sw.js</button><button class="btn danger" id="sClear">🗑 清空验活历史</button></div>
   <div class="field" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px"><b>🎨 外观</b><span style="display:flex;gap:6px"><button class="btn" data-thset="auto">跟随系统</button><button class="btn" data-thset="dark">深色</button><button class="btn" data-thset="light">天蓝浅色</button></span></div>
   <input type="file" id="bakFile" accept=".json" style="display:none">
   <div class="cards3" id="setStat"></div>
+  <div class="help" id="bridgeChk">原生桥自检：加载中…</div>
 <div class="field" style="margin-top:10px"><label>自用线路清单（内置 35 · 手加 <span id="seedMyN">0</span>）</label><div class="help" id="seedList" style="max-height:220px;overflow:auto"></div><div style="display:flex;gap:6px;margin-top:6px"><input id="seedAdd" placeholder="粘贴源地址/配置地址" style="flex:1;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;color:var(--tx);font-size:14px"><button class="btn" id="seedAddBtn">添加</button></div><div class="help" style="margin-top:4px">你发的链接都会挂在这里标「手加」，跑「全网搜寻和验证」就实测计入。</div></div>
   <div class="help" id="sStatus"></div>
   <div class="help" id="sHist"></div>
@@ -891,7 +900,7 @@ function cardHTML(i,depth=0){
   if(tier)tags.push(`<span class="tag spd ${SP_CLS[tier]||''}">${tier}</span>`);
   const met=[];
   if(typeof i.ms==='number')met.push(`⏱ <b>${i.ms}</b>ms`);
-  if(typeof i.sp==='number'&&i.sp>0&&i.sp<=100)met.push(`⚡ ${fmtSp(i.sp)}`);
+  if(typeof i.sp==='number'&&i.sp>0&&i.sp<=100)met.push(`⚡ ${fmtSp(i.sp)}`);else if(i.s==='v'&&i.sp==null&&!i.pid)met.push('⚡ '+spdWhy(i));/* 0528：没速度不静默，标明原因 */
   if(i.m){const vk=items.filter(o=>o.pid===i.id&&(o.s==='v'||o.s==='cors')).length;met.push(`📦 <b>${i.m}</b> 子仓${vk?` <span class="okc">✓ ${vk} 可用</span>`:''}`)}
   else if(i.c)met.push(`📦 <b>${i.c}</b> 站点${typeof i.alive==='number'?` · 存活 <b>${Math.round(i.alive*100)}%</b>`:''}`);
   const meta4=i.ts?` · 验于 ${fmtT(i.ts)}`:'';
@@ -929,7 +938,7 @@ function render(){
   const ord=i=>(i.s==='v'||i.s==='cors')?0:1;
   const nwK=i=>isNewId(i.id)?0:1;
   const msK=i=>i.ms==null?9e5:i.ms,spK=i=>i.sp==null?-1:i.sp,alK=i=>typeof i.alive==='number'?i.alive:1;/* 0527：未测过存活率的线路不降权 */
-  all.sort((a,b)=>ord(a)-ord(b)||nwK(a)-nwK(b)||(fSort==='ms'?msK(a)-msK(b):fSort==='sp'?(alK(b)-alK(a)||spK(b)-spK(a)):0)||((a.ts||0)-(b.ts||0)));
+  all.sort((a,b)=>ord(a)-ord(b)||((fSort!=='ms'&&fSort!=='sp')?nwK(a)-nwK(b):0)||(fSort==='ms'?msK(a)-msK(b):fSort==='sp'?(alK(b)-alK(a)||spK(b)-spK(a)):0)||((a.ts||0)-(b.ts||0)));/* 0528：延迟/速度排序不再让无数据的新线路置顶，实测出数据后自然落位 */
   const cards=all.map(cardHTML);
   if(cards.length)chunkFill($('#grid'),cards);else $('#grid').innerHTML=`<div class="empty">${items.length?'当前筛选下没有接口':'暂无接口'}</div>`;
   /* chips */
@@ -977,7 +986,7 @@ async function copyText(t){
 let verifying=false;
 function progShow(id,on){const p=$(id);if(p)p.classList.toggle('on',!!on);const t=$('#progTask');if(t)t.classList.toggle('on',!!on);const b=$('#btnStop');if(b)b.style.display=on?'block':'none';if(on)STOP=false}
 function progSet(id,p){const e=$(id+' i');if(e)e.style.width=Math.round(p*100)+'%';const t=$('#progTask i');if(t)t.style.width=Math.round(p*100)+'%'}
-let STOP=false;let RE_GEN=0;/* 0527：复测/后处理代次令牌，中止后旧 worker 不再碰进度行 */
+let STOP=false;let RE_GEN=0;/* 后处理代次令牌（0528 起复测已删），中止后旧 worker 不再碰进度行 */
 function progUpd(done,total,label,cur){
   const pct=Math.min(100,Math.round(done/Math.max(1,total)*100));
   const a=$('#progTxt');
@@ -1002,7 +1011,7 @@ async function deepVerify(it){
     if(/^HTTP [45]/.test(r.err||''))return{s:'bad',ms:null,sp:null,bs:'',note:(r.err||'')+' · 明确失效',c:0,m:0,py:0,h:''};
     const pre=/^https?:\/\/(gh-proxy\.com|gh-proxy\.org|ghfast\.top|99z\.top|proxy\.v2gh\.com|cdn\.jsdelivr\.net)\//.test(it.u||'');
     if(r.tbd)return{s:'u',ms:r.ms||null,sp:null,bs:'',note:(pre?'https 转发前缀直连受限':'https 白名单外直连受限')+' · 待验（浏览器不直连 https 防证书弹窗；内置实测数据兜底）',c:0,m:0,py:0,h:''};
-    return{s:'u',ms:r.ms||null,sp:null,bs:'',note:(pre?'转发前缀不可达':'源站超时')+' · 超时未判（复测不判失效）',c:0,m:0,py:0,h:''};
+    return{s:'u',ms:r.ms||null,sp:null,bs:'',note:(pre?'转发前缀不可达':'源站超时')+' · 超时未判，保留不判失效',c:0,m:0,py:0,h:''};
   }
   const h=await sha256(r.buf);
   const dup=items.find(o=>o.id!==it.id&&o.h===h&&o.s==='v');
@@ -1036,7 +1045,7 @@ async function verifyAll(list){
   if(!list.length){toast('没有可验活的接口');return}
   verifying=true;progShow('#prog',true);
   const total=list.length;let done=0,hit=0,stat={v:0,cors:0,u:0,bad:0};
-  const queue=[...list];const reQ=[];/* 超时未判复测队列（https 待验项无实测手段，不进队列） */
+  const queue=[...list];
   const worker=async()=>{
     while(queue.length){
       if(STOP)return;
@@ -1057,49 +1066,21 @@ async function verifyAll(list){
       else if(r.s==='bad'){it.ms=null;it.sp=null;it.bs=''}
       else if(r.ms!=null){it.ms=r.ms;it.sp=null;it.bs=''}
       if(r.h)it.h=r.h;
-      if(r.dupOf)it.note=`与「${r.dupOf}」内容相同（SHA-256 去重）`;else if(r.note&&r.s!=='v')it.note=r.note;else if(r.s==='v'&&!it.note)it.note='';
+      if(r.dupOf)it.note=`与「${r.dupOf}」内容相同（SHA-256 去重）`;else if(r.s==='u'&&!r.tbd){const pre=/^https?:\/\/(gh-proxy\.com|gh-proxy\.org|ghfast\.top|99z\.top|proxy\.v2gh\.com|cdn\.jsdelivr\.net)\//.test(it.u||'');it.note=(pre?'转发前缀不可达':'源站超时')+' · 超时未判，保留不判失效'}else if(r.note&&r.s!=='v')it.note=r.note;else if(r.s==='v'&&!it.note)it.note='';
       it.enc=r.enc||it.enc||'';
-      stat[r.s]=(stat[r.s]||0)+1;done++;if(r.s==='u'&&!r.tbd)reQ.push(it);
+      stat[r.s]=(stat[r.s]||0)+1;done++;
       progSet('#prog',done/total);render();
       progUpd(done,total,'已探 '+done+'/'+total+' · 命中 '+(stat.v+stat.cors),it.u);progSet('#progTask',done/total);
       }catch(e){it.s='bad';stat.bad++;done++;progSet('#prog',done/total);render()}
     }
   };
   await Promise.all(Array.from({length:Math.min(VERIFY_CONCURRENCY,queue.length)},worker));
-  /* 未判复测：超时未判项自动补测 3 轮（间隔 2 秒），任一次成功即判可用；仍超时保留「超时未判」，只有明确坏响应才判失效 */
-  let reV=0,reBad=0;const reTotal=reQ.length;let uLeft=stat.u;
-  if(reTotal&&!STOP){
-    /* 0527：复测只跑 1 轮（8 秒超时、并发、总上限 3 分钟 + 45 秒无进展强制收尾）；收尾时进度行必清、统计必落地，绝不与主流程完成并存 */
-    const reDl=Date.now()+180000;const reGen=++RE_GEN;let lastRe=Date.now();let reAb=false;
-    let pend=[...reQ];
-    const one=async()=>{
-      const q=[...pend];pend=[];
-      const rw=async()=>{
-        while(q.length){
-          if(STOP||RE_GEN!==reGen||Date.now()>reDl)return;
-          const it=q.shift();let judged=false;
-          try{
-            let r=await deepVerify(it);
-            if(r.s!=='v'){const m2=MIRRORS(it.u).filter(u=>u!==it.u)[0];if(m2){const it2={...it,u:m2};const r2=await deepVerify(it2);if(r2.s==='v')r={...r2,note:'镜像复核通过：'+m2.replace(/^https?:\/\//,'').slice(0,40)+'…'}}}
-            if(r.s==='v'){judged=true;reV++;it.s='v';it.c=r.c||it.c;it.m=r.m||it.m;it.py=r.py||0;it.ts=Date.now();if(r.ms!=null)it.ms=r.ms;if(r.sp!=null)it.sp=r.sp;if(r.bs)it.bs=r.bs;if(r.h)it.h=r.h;if(r.note)it.note=r.note;it.enc=r.enc||it.enc||'';if(Array.isArray(r.apis))it.apis=r.apis}
-            else if(r.s==='bad'){judged=true;reBad++;it.s='bad';it.ms=null;it.sp=null;it.bs='';if(r.note)it.note=r.note}
-          }catch(e){}
-          if(!judged)pend.push(it);
-          if(RE_GEN===reGen){lastRe=Date.now();progUpd(reTotal-pend.length,reTotal,'复测中',it.u);progSet('#prog',Math.min(1,(reTotal-pend.length)/Math.max(1,reTotal)));render()}
-        }
-      };
-      await Promise.all(Array.from({length:Math.min(VERIFY_CONCURRENCY,q.length)},rw));
-    };
-    const reWd=new Promise(rs=>{const iv=setInterval(()=>{if(Date.now()-lastRe>45000||Date.now()>reDl){clearInterval(iv);rs()}},2000)});
-    await Promise.race([one(),reWd.then(()=>{reAb=true;RE_GEN++})]);
-    if(reAb)RE_GEN++;
-    const cut=STOP?'已手动停止':(reAb?'复测超时中止':'复测 1 轮未通过');
-    for(const it of pend){it.s='u';it.ms=null;it.sp=null;it.bs='';const pre=/^https?:\/\/(gh-proxy\.com|gh-proxy\.org|ghfast\.top|99z\.top|proxy\.v2gh\.com|cdn\.jsdelivr\.net)\//.test(it.u||'');it.note=(pre?'转发前缀不可达':'源站超时')+' · '+cut+'，保留未判不判失效'}
-    uLeft=statusCount().u;stat.v+=reV;stat.bad+=reBad;
-  }
+  /* 0528：复测已删——主流程一步终判，超时项直接保留「超时未判」+原因标注（转发前缀不可达/源站超时），不再有任何补测轮次 */
+  let uLeft=stat.u;
+
   /* 0527：后处理——可用线路抽样验站（存活率）+ 原生桥测速（检测到桥才测），总上限 2 分钟 + 45 秒无进展强制收尾 */
   const hasBridge=(()=>{try{return !!(window.Yuzipi&&typeof window.Yuzipi.speedTest==='function'&&typeof window.Yuzipi.speedResult==='function')}catch(e){return false}})();
-  const vv=items.filter(i=>!i.pid&&(i.s==='v'||i.s==='cors'));
+  const vv=items.filter(i=>!i.pid&&(i.s==='v'||i.s==='cors'||i.s==='u'));/* 0528：超时未判也进原生测速，跨域配置借原生桥（无跨域限制）直接对配置 URL 测出速度 */
   const tasks=[];
   for(const it of vv){
     if(Array.isArray(it.apis)&&it.apis.length>=3&&typeof it.alive!=='number')tasks.push({it,kind:'a'});
@@ -1137,8 +1118,10 @@ async function verifyAll(list){
   LS.set('lastStat',`可用 ${stat.v+stat.cors} · 失效 ${stat.bad} · 待验 ${uLeft}`);
   hist.push({d:nowISO(),total,v:stat.v+stat.cors,bad:stat.bad,u:uLeft});hist=hist.slice(-50);LS.set('hist',hist);
   saveSnap('批量验活');
-  items=items.filter(i=>i.s!=='bad');
-  toast(`验活完成：可用 ${stat.v+stat.cors}（含缓存/内置命中 ${hit}，复测转可用 ${reV}），超时未判 ${uLeft} 条${reTotal?`（复测 ${reTotal} 条，明确失效 ${reBad} 条已清掉，仍超时保留未判）`:''}`);
+  /* 0528：失效剔除策略——挖源/远程/聚合线路明确失效直接清掉；手加线路只标不删，汇总到自动维护区可一键清除 */
+  items=items.filter(i=>i.s!=='bad'||i.src==='manual');
+  for(const d of items){if(d.s==='bad'&&d.src==='manual'&&!/^已失效/.test(d.note||''))d.note='已失效 · '+(d.note||'实测拉取失败')}
+  toast(`验活完成：可用 ${stat.v+stat.cors}（含缓存/内置命中 ${hit}），超时未判 ${uLeft} 条`);
   render();if($('#paneHist').style.display!=='none')renderHist();
 }
 try{(()=>{const el=$('#btnVerify');if(el)el.addEventListener('click',()=>{if(verifying){STOP=true;toast('已请求停止，正在汇总结果…');return}verifyAll()})})();}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("(()=>{const el=$('#btnVerify');if(el)el.addE".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
@@ -1225,6 +1208,59 @@ async function mine(silent){
   fSrc='';render();
 }
 try{(()=>{const el=$('#btnMine');if(el)el.addEventListener('click',e=>{if(mining){STOP=true;toast('已请求停止，正在汇总结果…');return}mine(e)})})();}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("(()=>{const el=$('#btnMine');if(el)el.addEve".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
+
+/* ================= 0528 原生桥诊断 ================= */
+function bridgeInfo(){let st=false,ck=false;try{st=!!(window.Yuzipi&&typeof window.Yuzipi.speedTest==='function'&&typeof window.Yuzipi.speedResult==='function')}catch(e){st=false}try{ck=!!(window.Yuzipi&&typeof window.Yuzipi.checkUpdate==='function')}catch(e){ck=false}return{st,ck}}
+function spdWhy(i){const b=bridgeInfo();if(!b.st)return '桥未接通·需装新APK';if(!i.ts||Date.now()-i.ts>216e5)return '旧缓存·重跑验活即出';return '本轮未测出'}
+/* ================= 0528 自动维护：首次打开立即跑一轮，之后每 7 天一轮 ================= */
+const AM_IV=7*24*3600*1000;let amBusy=false;
+function amEnabled(){return LS.get('amEnabled',true)}
+function amKillManual(){return LS.get('amKillManual',false)}
+function amRender(rec){
+  if(amBusy)return;
+  const bc=$('#bridgeChk');if(bc){const b=bridgeInfo();bc.innerHTML=`<b>原生桥自检</b> · speedTest 桥：${b.st?'✅ 已接通':'❌ 未接通（需装 0528 新 APK）'} · checkUpdate 桥：${b.ck?'✅ 已接通':'❌ 未接通'}`}
+  const bar=$('#amBar'),info=$('#amInfo');
+  if(info)info.innerHTML=(rec&&rec.ts)?`上次自动维护：${fmtT(rec.ts)} · 拉入 ${rec.pullIn||0} · 剔除 ${rec.cut||0} · 可用 ${rec.alive||0}`+(rec.mn?` · 手加失效 ${rec.mn} 条待清`:''):'上次自动维护：未跑过';
+  if(bar){if(rec&&rec.ts){bar.style.display='block';bar.innerHTML=`🧹 自动维护：拉入 <b>${rec.pullIn||0}</b> · 剔除 <b>${rec.cut||0}</b> · 可用 <b>${rec.alive||0}</b> · ${fmtT(rec.ts)}`+(rec.mn?` · 手加失效 ${rec.mn} 条（设置页可一键清除）`:'')}else bar.style.display='none'}
+  const cb=$('#amClearManual');if(cb)cb.style.display=items.some(i=>!i.pid&&i.src==='manual'&&i.s==='bad')?'inline-block':'none';
+}
+async function autoMaint(mode){
+  if(amBusy){if(mode==='manual')toast('自动维护进行中');return}
+  if(mining||verifying||aggBusy||remoteBusy){if(mode==='manual')toast('有任务进行中，跑完再维护');return}
+  amBusy=true;STOP=false;
+  const bar=$('#amBar');if(bar){bar.style.display='block';bar.innerHTML='🔄 自动维护运行中：拉最新线路 → 验活 → 剔除失效…（可点 ⏹ 停止）'}
+  try{
+    const before=new Set(items.map(i=>i.id));
+    await mine(true);/* 挖源拉最新候选，验活通过的自动入清单（去重、不动手加） */
+    const pullIn=items.filter(i=>!i.pid&&!before.has(i.id)).length;
+    const mid=new Set(items.map(i=>i.id));
+    await verifyAll(items.filter(i=>!i.pid&&(i.s!=='v'||!i.ts||Date.now()-i.ts>216e5)));
+    const after=new Set(items.map(i=>i.id));
+    const cut=[...mid].filter(id=>!after.has(id)).length;
+    const mn=items.filter(i=>!i.pid&&i.src==='manual'&&i.s==='bad').length;
+    const alive=topOk();
+    const rec={ts:Date.now(),pullIn,cut,alive,mn};
+    LS.set('amLast',rec);LS.set('lastMaint',rec.ts);
+    try{saveSnap('自动维护')}catch(e){}
+    amRender(rec);render();
+    toast(`自动维护完成：拉入 ${pullIn} · 剔除 ${cut} · 可用 ${alive}`);
+  }catch(e){
+    const b2=$('#amBar');if(b2){b2.style.display='block';b2.innerHTML='⚠ 自动维护异常：'+esc((e&&e.message)||String(e))}
+    toast('自动维护出错：'+((e&&e.message)||e));
+  }finally{amBusy=false}
+}
+function amKick(){
+  try{const bi=bridgeInfo(),bb=$('#bridgeBar');if(bb){if(!bi.st){bb.style.display='block';bb.innerHTML='⚠ 原生测速桥未接通：需安装 0528 新 APK 才有真实速度（卡片会标「桥未接通」，装好重跑一轮验活即出）'}else bb.style.display='none'}}catch(e){}
+  try{amRender(LS.get('amLast',null))}catch(e){}
+  if(!amEnabled())return;
+  const last=LS.get('lastMaint',0);
+  if(!last||Date.now()-last>=AM_IV){setTimeout(function(){try{autoMaint('auto')}catch(e){yzlog('自动维护启动失败:'+((e&&e.message)||e))}},1500)}
+}
+try{$('#amToggle').addEventListener('change',e=>{LS.set('amEnabled',e.target.checked);toast(e.target.checked?'自动维护已开启：满 7 天未维护，打开就自动跑':'自动维护已关闭')});}catch(_be){try{yzlog('绑定失败:amToggle ::'+((_be&&_be.message)||_be))}catch(_e2){}}
+try{$('#amKillManual').addEventListener('change',e=>{LS.set('amKillManual',e.target.checked);toast(e.target.checked?'手加线路失效也将自动剔除':'手加线路失效只标注，不自动删')});}catch(_be){try{yzlog('绑定失败:amKillManual ::'+((_be&&_be.message)||_be))}catch(_e2){}}
+try{$('#amNow').addEventListener('click',()=>{if(amBusy||mining||verifying||aggBusy){toast('有任务进行中');return}autoMaint('manual')});}catch(_be){try{yzlog('绑定失败:amNow ::'+((_be&&_be.message)||_be))}catch(_e2){}}
+try{$('#amClearManual').addEventListener('click',()=>{const dead=items.filter(i=>!i.pid&&i.src==='manual'&&i.s==='bad');if(!dead.length){toast('没有失效的手加线路');return}const ids=new Set(dead.map(d=>d.id));items=items.filter(o=>!ids.has(o.id)&&!(o.pid&&ids.has(o.pid)));saveItems();render();amRender(LS.get('amLast',null));toast('已清除失效手加线路 '+dead.length+' 条')});}catch(_be){try{yzlog('绑定失败:amClearManual ::'+((_be&&_be.message)||_be))}catch(_e2){}}
+try{$('#btnSettings').addEventListener('click',()=>{const t=$('#amToggle'),k=$('#amKillManual');if(t)t.checked=amEnabled();if(k)k.checked=amKillManual();amRender(LS.get('amLast',null))});}catch(_be){try{yzlog('绑定失败:amSettings ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 
 /* ================= 多仓聚合 ================= */
 let aggBusy=false;
@@ -2276,7 +2312,7 @@ try{$('#dcGo').addEventListener('click',dcGo);}catch(_be){try{yzlog('绑定失�
 try{$('#btnDlCfg').addEventListener('click',dlCfg);}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#btnDlCfg').addEventListener('click',dlCf".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 try{$$('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s)s.classList.remove('show')}));}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$$('.sheet').forEach(s=>s.addEventListener('".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 try{seedItems();}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("seedItems();".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}try{applyBaked();}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("applyBaked();".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}try{saveItems();}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("saveItems();".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}try{render();}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("render();".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
-try{pullRemote(false).then(()=>render());}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("pullRemote(false).then(()=>render());".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
+try{pullRemote(false).then(()=>{render();amKick();});}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("pullRemote(false).then(()=>render());".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 try{showPane('iface');}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("showPane('iface');".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 </script>
 <script>/* ================= 自用线路 ================= */
@@ -2326,4 +2362,4 @@ try{document.addEventListener('click',e=>{
 </script>
 </body>
 </html>
-<!--yznav-ver:0527-->
+<!--yznav-ver:0528-->
