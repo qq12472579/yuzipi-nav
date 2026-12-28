@@ -984,7 +984,7 @@ async function copyText(t){
 <script>
 /* ================= 深验活引擎 ================= */
 let verifying=false;
-function progShow(id,on){const p=$(id);if(p)p.classList.toggle('on',!!on);const t=$('#progTask');if(t)t.classList.toggle('on',!!on);const b=$('#btnStop');if(b)b.style.display=on?'block':'none';if(on)STOP=false}
+function progShow(id,on){const p=$(id);if(p)p.classList.toggle('on',!!on);const t=$('#progTask');if(t)t.classList.toggle('on',!!on);const b=$('#btnStop');if(b)b.style.display=on?'block':'none';/* 0528c：探完/停止即隐藏进度文字块，只留统计 */if(!on){const tx=$('#progTxt');if(tx)tx.style.display='none'}if(on)STOP=false}
 function progSet(id,p){const e=$(id+' i');if(e)e.style.width=Math.round(p*100)+'%';const t=$('#progTask i');if(t)t.style.width=Math.round(p*100)+'%'}
 let STOP=false;let RE_GEN=0;/* 后处理代次令牌（0528 起复测已删），中止后旧 worker 不再碰进度行 */
 function progUpd(done,total,label,cur){
