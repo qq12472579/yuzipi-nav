@@ -240,7 +240,7 @@ canvas.uvc{max-height:16px}
   </div>
   <div id="paneTask">
     <button class="bigbtn" id="btnRunAll">全网搜寻和验证</button>
-    <div class="help" id="taskStat">一键完成：挖源搜集 → 解码验证 → 子仓聚合 → 生成快照。20 路并发实测，超时的标「超时未判」绝不冒充可用。</div>
+    <div class="help" id="taskStat"></div>
     <div class="prog" id="progTask"><i></i></div>
     <div class="help" id="progTxt" style="display:none"></div>
     <button class="btn danger" id="btnStop" style="display:none;width:100%">⏹ 停止本次扫描</button>
@@ -915,7 +915,7 @@ function cardHTML(i,depth=0){
   const kids=(i.exp&&i.m>0)?items.filter(o=>o.pid===i.id):[];
   const kidHtml=(i.exp&&i.m>0)?`<div class="kids">${kids.length?kids.map(k=>cardHTML(k,depth+1)).join(''):'<div class="empty">子仓加载中…</div>'}</div>`:'';
   return `<div class="card st-${scls} d${Math.min(depth,3)}" data-id="${i.id}">
-    <div class="top"><span class="nm">${esc(i.n)}</span>${tags.join('')}${st?`<span class="st ${scls}" data-st="${i.id}">${st}</span>`:''}<button class="btn cp mini" data-cp="${i.id}">复制</button><button class="btn cp mini" data-ls="${i.id}">▶ 壳</button></div>
+    <div class="top"><span class="nm">${esc(i.n)}</span>${tags.join('')}${st?`<span class="st ${scls}" data-st="${i.id}">${st}</span>`:''}<button class="btn cp mini" data-cp="${i.id}">复制</button></div>
     <div class="url uvc-wrap" data-urow="${i.id}"><canvas class="uvc" data-u="${esc(i.u)}"></canvas></div>
     ${(met.length||i.note)?`<div class="mrow">${met.join('')}${i.note?`<span class="mn">${esc(i.note)}</span>`:''}${meta4}</div>`:''}
     ${i.m>0?`<div class="acts"><button class="btn" data-agg1="${i.id}">${i.exp?'⊖ 收起子仓':'⊕ 展开子仓'}</button></div>`:''}</div>${kidHtml}`;
@@ -1135,7 +1135,7 @@ async function verifyAll(list){
 }
 try{(()=>{const el=$('#btnVerify');if(el)el.addEventListener('click',()=>{if(verifying){STOP=true;toast('已请求停止，正在汇总结果…');return}verifyAll()})})();}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("(()=>{const el=$('#btnVerify');if(el)el.addE".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 
-/* ================= 挖源（0532：JS 桥兜底版，壳 dex 回到 0523 原生未动） ================= */
+/* ================= 挖源（0534：删发壳跳转 + 说明文案，原生测速桥对接版） ================= */
 let mining=false;
 const URL_RE=/https?:\/\/[^\s"'`<>()\[\]\\]+/g;
 const BAD_RE=/\.(png|jpe?g|gif|svg|webp|ico|mp4|mkv|zip|apk|ipa|exe|dmg|css|pdf|mp3|avi|rmvb|torrent|so|deb|whl)([?#]|$)/i;
@@ -1258,7 +1258,7 @@ async function mine(silent){
 }
 try{(()=>{const el=$('#btnMine');if(el)el.addEventListener('click',e=>{if(mining){STOP=true;toast('已请求停止，正在汇总结果…');return}mine(e)})})();}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("(()=>{const el=$('#btnMine');if(el)el.addEve".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 
-/* ================= 0532 JS 桥：壳未带原生测速桥时内置兜底（no-cors fetch 只能测延迟；tryOpen 走壳的 openExternally 原生跳 tvbox://，不改壳 dex） ================= */
+/* ================= 0534 JS 桥：壳未带原生测速桥时内置兜底（no-cors fetch 只能测延迟，不改壳 dex） ================= */
 try{(function(){var W=window,B=W.Yuzipi||{};
 if(typeof B.speedTest==='function'&&typeof B.speedResult==='function')return;
 var pend={},seq=0;
@@ -1270,7 +1270,6 @@ fetch(u,opt).then(function(){if(ctl)clearTimeout(tid);fin(true)},function(){if(c
 if(!ctl)setTimeout(function(){fin(false)},(tm||8000)+500)}catch(e){fin(false)}
 return tk};
 B.speedResult=function(tk){var v=pend[tk];if(v===undefined)return null;delete pend[tk];return String(v)};
-B.tryOpen=function(u){try{W.location.href=u;return true}catch(e){return false}};
 B.__jsBridge=1;W.Yuzipi=B})()}catch(_jsb){}
 /* ================= 0528 原生桥诊断 ================= */
 function bridgeInfo(){let st=false,ck=false;try{st=!!(window.Yuzipi&&typeof window.Yuzipi.speedTest==='function'&&typeof window.Yuzipi.speedResult==='function')}catch(e){st=false}try{ck=!!(window.Yuzipi&&typeof window.Yuzipi.checkUpdate==='function')}catch(e){ck=false}return{st,ck,js:!!(window.Yuzipi&&window.Yuzipi.__jsBridge)}}
@@ -2086,16 +2085,6 @@ try{document.addEventListener('click',e=>{
   if(r){const s=snaps[+r.dataset.rs];if(!s)return;items=s.data.map(o=>({...o,exp:false}));saveItems();applyBaked();render();renderHist();toast('已恢复快照：'+s.total+' 条');return}
   const d=e.target.closest('[data-sd]');
   if(d){snaps.splice(+d.dataset.sd,1);LS.set('snaps',snaps);renderHist();toast('已删除快照')}
-  const l=e.target.closest('[data-ls]');
-  if(l){const it=items.find(o=>o.id===l.dataset.ls);if(!it||!/^https?:\/\//.test(it.u)){toast('这条没有有效地址，发不了');return}
-    const uri='tvbox://'+encodeURIComponent(stripPrefix(it.u));
-    try{
-      if(window.Yuzipi&&typeof window.Yuzipi.tryOpen==='function'){
-        if(window.Yuzipi.tryOpen(uri))toast('已发到壳，请回壳里选这条试播');else toast('没有 App 能接 tvbox:// 链接，请先安装 TVBox / 影视仓类壳');
-        return}
-      window.location.href=uri;
-      setTimeout(()=>{try{if(!document.hidden)toast('已尝试唤起，若无反应请安装 TVBox / 影视仓类壳')}catch(e){}},1200)
-    }catch(err){toast('唤起失败：'+((err&&err.message)||'未知错误'))}}
 });}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("document.addEventListener('click',e=>{\n  con".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 async function runAll(){
   if(mining||verifying||aggBusy){toast('任务进行中，请稍候');return}
