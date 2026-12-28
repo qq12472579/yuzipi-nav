@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script>var PAGE_VER="0540";</script>
+<script>var PAGE_VER="0541";</script>
 <meta name="theme-color" content="#121212">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -250,7 +250,6 @@ canvas.uvc{max-height:16px}
 
   <div class="search"><span><svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><line x1="15" y1="15" x2="20" y2="20"/></svg></span><input id="q" placeholder="搜索名称、域名、来源、备注"><span class="clr" id="clr" style="display:none">✕</span></div>
   <div class="bar">
-  <select id="sortSel" class="sortsel"><option value="">默认</option><option value="ms">按延迟</option></select>
   <button id="btnDlCfg" class="sortsel">⬇ 下载配置</button>
   <button id="btnZy" class="sortsel">⭐ 自用</button>
   </div>
@@ -887,7 +886,7 @@ function applyBaked(){for(const o of items)applyBakedOne(o)}
 try{applyBaked();}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("applyBaked();".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 
 /* ================= 渲染 ================= */
-let fSt='ok',fTier='',fSrc='',fQ='',fSort='';
+let fSt='ok',fTier='',fSrc='',fQ='';
 function statusCount(){const c={v:0,cors:0,u:0,bad:0};for(const i of items){if(i.pid)continue;c[i.s]=(c[i.s]||0)+1}return c}
 function matchIt(i){
   if(fSt==='ok'){if(!(i.s==='v'||i.s==='cors'))return false}else if(fSt&&i.s!==fSt)return false;
@@ -951,7 +950,8 @@ function render(){
   const ord=i=>(i.s==='v'||i.s==='cors')?0:1;
   const msK=i=>i.ms==null?9e5:i.ms,alK=i=>typeof i.alive==='number'?i.alive:1;/* 0527：未测过存活率的线路不降权 */
   const nwK=i=>isNewId(i.id)?0:1;
-  all.sort((a,b)=>ord(a)-ord(b)||(fSort==='ms'?0:nwK(a)-nwK(b))||msK(a)-msK(b)||((a.ts||0)-(b.ts||0)));/* 0539：默认/按延迟均按延迟升序（无延迟排后），默认档新条目优先 */
+  const nulK=i=>i.ms==null?1:0;
+  all.sort((a,b)=>ord(a)-ord(b)||nulK(a)-nulK(b)||msK(a)-msK(b)||nwK(a)-nwK(b)||((a.ts||0)-(b.ts||0)));/* 0541：恒定按延迟升序（可用在前），无延迟永远垫底 *//* 0539：默认/按延迟均按延迟升序（无延迟排后），默认档新条目优先 */
   const cards=all.map(cardHTML);/* 0539：组头删除，卡片按延迟直接排 */
   if(cards.length)chunkFill($('#grid'),cards);else $('#grid').innerHTML=`<div class="empty">${items.length?'当前筛选下没有接口':'暂无接口'}</div>`;
   /* chips */
@@ -2263,7 +2263,7 @@ function showPane(p){
 }
 try{$$('.tabbar .tb').forEach(t=>t.addEventListener('click',()=>showPane(t.dataset.pane)));}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$$('.tabbar .tb').forEach(t=>t.addEventListe".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 try{$$('[data-close]').forEach(x=>x.addEventListener('click',()=>x.closest('.sheet').classList.remove('show')));}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$$('[data-close]').forEach(x=>x.addEventList".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
-try{$('#sortSel').addEventListener('change',e=>{fSort=e.target.value;render()});}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#sortSel').addEventListener('change',e=>{".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
+/* 0541：排序下拉移除，列表恒定按延迟升序 */
 try{$('#btnZy').addEventListener('click',()=>{renderZy();$('#zySheet').classList.add('show')});}catch(_be){try{yzlog('绑定失败:'+JSON.stringify("$('#btnZy').addEventListener('click',()=>{re".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 let dcPool=[],dcOpen={};
 function dcGroups(){
@@ -2399,4 +2399,4 @@ try{document.addEventListener('click',e=>{
 </script>
 </body>
 </html>
-<!--yznav-ver:0540-->
+<!--yznav-ver:0541-->
