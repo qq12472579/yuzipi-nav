@@ -1111,7 +1111,8 @@ async function verifyAll(list){
           const tkn=window.Yuzipi.speedTest(it.u,8000);if(tkn){
           const res=await new Promise(res=>{const t0=Date.now();const iv=setInterval(()=>{let r='';try{r=window.Yuzipi.speedResult(tkn)||''}catch(e){r=''}if(r.length){clearInterval(iv);res(r);return}if(Date.now()-t0>9000){clearInterval(iv);res('')}},250)});
           const m=String(res).match(/^(\d+),(\d+)$/);
-          if(m&&+m[2]>=200&&+m[1]>=51200){const mbps=+m[1]/1048576/(+m[2]/1000);if(mbps>0&&mbps<=100){it.sp=Math.round(mbps*10)/10;it.bs=''}}}
+          if(m&&+m[2]>=200&&+m[1]>=51200){const mbps=+m[1]/1048576/(+m[2]/1000);if(mbps>0&&mbps<=100){it.sp=Math.round(mbps*10)/10;it.bs='';it.ts=Date.now()}}
+          else if(m&&+m[1]===0&&+m[2]>0){it.ms=Math.min(+m[2],9999);it.ts=Date.now()}/* 0532：JS 桥只测得出延迟 */}
         }catch(e){}
       }
     };
@@ -1134,7 +1135,7 @@ async function verifyAll(list){
 }
 try{(()=>{const el=$('#btnVerify');if(el)el.addEventListener('click',()=>{if(verifying){STOP=true;toast('已请求停止，正在汇总结果…');return}verifyAll()})})();}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("(()=>{const el=$('#btnVerify');if(el)el.addE".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 
-/* ================= 挖源 ================= */
+/* ================= 挖源（0532：JS 桥兜底版，壳 dex 回到 0523 原生未动） ================= */
 let mining=false;
 const URL_RE=/https?:\/\/[^\s"'`<>()\[\]\\]+/g;
 const BAD_RE=/\.(png|jpe?g|gif|svg|webp|ico|mp4|mkv|zip|apk|ipa|exe|dmg|css|pdf|mp3|avi|rmvb|torrent|so|deb|whl)([?#]|$)/i;
@@ -1257,8 +1258,22 @@ async function mine(silent){
 }
 try{(()=>{const el=$('#btnMine');if(el)el.addEventListener('click',e=>{if(mining){STOP=true;toast('已请求停止，正在汇总结果…');return}mine(e)})})();}catch(_be){try{yzlog('初始化失败:'+JSON.stringify("(()=>{const el=$('#btnMine');if(el)el.addEve".slice(0,44))+' ::'+((_be&&_be.message)||_be))}catch(_e2){}}
 
+/* ================= 0532 JS 桥：壳未带原生测速桥时内置兜底（no-cors fetch 只能测延迟；tryOpen 走壳的 openExternally 原生跳 tvbox://，不改壳 dex） ================= */
+try{(function(){var W=window,B=W.Yuzipi||{};
+if(typeof B.speedTest==='function'&&typeof B.speedResult==='function')return;
+var pend={},seq=0;
+B.speedTest=function(u,tm){var tk='js'+(++seq)+Date.now().toString(36),ctl=null,t0=Date.now(),done=false;
+var fin=function(ok){if(done)return;done=true;pend[tk]=ok?('0,'+(Date.now()-t0||1)):'ERR'};
+try{if(W.AbortController)ctl=new W.AbortController();var opt={mode:'no-cors',cache:'no-store'};
+if(ctl){opt.signal=ctl.signal;var tid=setTimeout(function(){try{ctl.abort()}catch(e){}},Math.max(1000,tm||8000)+500)}
+fetch(u,opt).then(function(){if(ctl)clearTimeout(tid);fin(true)},function(){if(ctl)clearTimeout(tid);fin(false)});
+if(!ctl)setTimeout(function(){fin(false)},(tm||8000)+500)}catch(e){fin(false)}
+return tk};
+B.speedResult=function(tk){var v=pend[tk];if(v===undefined)return null;delete pend[tk];return String(v)};
+B.tryOpen=function(u){try{location.href=u;return true}catch(e){return false}};
+B.__jsBridge=1;W.Yuzipi=B})()}catch(_jsb){}
 /* ================= 0528 原生桥诊断 ================= */
-function bridgeInfo(){let st=false,ck=false;try{st=!!(window.Yuzipi&&typeof window.Yuzipi.speedTest==='function'&&typeof window.Yuzipi.speedResult==='function')}catch(e){st=false}try{ck=!!(window.Yuzipi&&typeof window.Yuzipi.checkUpdate==='function')}catch(e){ck=false}return{st,ck}}
+function bridgeInfo(){let st=false,ck=false;try{st=!!(window.Yuzipi&&typeof window.Yuzipi.speedTest==='function'&&typeof window.Yuzipi.speedResult==='function')}catch(e){st=false}try{ck=!!(window.Yuzipi&&typeof window.Yuzipi.checkUpdate==='function')}catch(e){ck=false}return{st,ck,js:!!(window.Yuzipi&&window.Yuzipi.__jsBridge)}}
 function spdWhy(i){const b=bridgeInfo();if(!b.st)return '桥未接通·需装新APK';if(!i.ts||Date.now()-i.ts>216e5)return '旧缓存·重跑验活即出';return '本轮未测出'}
 /* ================= 0528 自动维护：首次打开立即跑一轮，之后每 7 天一轮 ================= */
 const AM_IV=7*24*3600*1000;let amBusy=false;
@@ -1266,7 +1281,7 @@ function amEnabled(){return LS.get('amEnabled',true)}
 function amKillManual(){return LS.get('amKillManual',false)}
 function amRender(rec){
   if(amBusy)return;
-  const bc=$('#bridgeChk');if(bc){const b=bridgeInfo();bc.innerHTML=`<b>原生桥自检</b> · speedTest 桥：${b.st?'✅ 已接通':'❌ 未接通（需装 0528 新 APK）'} · checkUpdate 桥：${b.ck?'✅ 已接通':'❌ 未接通'}`}
+  const bc=$('#bridgeChk');if(bc){const b=bridgeInfo();bc.innerHTML=`<b>测速桥自检</b> · speedTest 桥：${b.st?(b.js?'✅ JS 桥·延迟模式（壳内置，http 站点测不了）':'✅ 原生桥·全速模式'):'❌ 未接通'} · checkUpdate 桥：${b.ck?'✅ 已接通':'❌ 未接通'}`}
   const bar=$('#amBar'),info=$('#amInfo');
   if(info)info.innerHTML=(rec&&rec.ts)?`上次自动维护：${fmtT(rec.ts)} · 新增仓库 ${rec.repoAdd||0} · 剔除仓库 ${rec.repoCut||0} · 拉入 ${rec.pullIn||0} · 剔除 ${rec.cut||0} · 可用 ${rec.alive||0}`+(rec.mn?` · 手加失效 ${rec.mn} 条待清`:''):'上次自动维护：未跑过';
   if(bar){if(rec&&rec.ts){bar.style.display='block';bar.innerHTML=`🧹 自动维护：新增仓库 <b>${rec.repoAdd||0}</b> · 剔除仓库 <b>${rec.repoCut||0}</b> · 拉入 <b>${rec.pullIn||0}</b> · 剔除 <b>${rec.cut||0}</b> · 可用 <b>${rec.alive||0}</b> · ${fmtT(rec.ts)}`+(rec.mn?` · 手加失效 ${rec.mn} 条（设置页可一键清除）`:'')}else bar.style.display='none'}
@@ -1298,7 +1313,7 @@ async function autoMaint(mode){
   }finally{amBusy=false}
 }
 function amKick(){
-  try{const bi=bridgeInfo(),bb=$('#bridgeBar');if(bb){if(!bi.st){bb.style.display='block';bb.innerHTML='⚠ 原生测速桥未接通：需安装 0528 新 APK 才有真实速度（卡片会标「桥未接通」，装好重跑一轮验活即出）'}else bb.style.display='none'}}catch(e){}
+  try{const bi=bridgeInfo(),bb=$('#bridgeBar');if(bb){if(!bi.st){bb.style.display='block';bb.innerHTML='⚠ 测速桥未接通，卡片会标「桥未接通」，重跑一轮验活即出'}else if(bi.js){bb.style.display='block';bb.innerHTML='ℹ JS 桥·延迟模式：https 配置可测延迟（⏱ 标注），http 站点因浏览器安全策略测不了，会留在待验'}else bb.style.display='none'}}catch(e){}
   try{amRender(LS.get('amLast',null))}catch(e){}
   if(!amEnabled())return;
   const last=LS.get('lastMaint',0);
